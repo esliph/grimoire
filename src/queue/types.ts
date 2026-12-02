@@ -23,3 +23,7 @@ export type Handler = (ctx: HandlerContext) => Promise<void>;
 export type HandlerRegistry = ReadonlyMap<string, Handler>;
 
 export type QueueDb = Kysely<Database>;
+
+declare const exclusive: unique symbol;
+
+export type ExclusiveConnection = QueueDb & { readonly [exclusive]: true };

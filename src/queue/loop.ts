@@ -1,6 +1,6 @@
 import { withExclusivity } from './exclusion.js';
 import { claim, complete, fail, promoteDueFailed, resetRunning } from './repository.js';
-import type { HandlerRegistry, QueueDb, WorkItem } from './types.js';
+import type { ExclusiveConnection, HandlerRegistry, QueueDb, WorkItem } from './types.js';
 
 export type WorkLoop = { stop(): Promise<void> };
 
@@ -47,7 +47,7 @@ export function startWorkLoop(options: WorkLoopOptions): WorkLoop {
   const onStoreError = options.onStoreError ?? logStoreError;
   let active = true;
 
-  async function drain(connection: QueueDb): Promise<void> {
+  async function drain(connection: ExclusiveConnection): Promise<void> {
     await resetRunning(connection);
 
     while (active) {

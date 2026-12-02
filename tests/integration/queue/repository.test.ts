@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEphemeralDb, type EphemeralDb } from '../support/ephemeral-db.js';
-import { claim, enqueue, list, promoteDueFailed, resetRunning } from '../../../src/queue/repository.js';
+import { withExclusivity } from '../../../src/queue/exclusion.js';
+import { claim, enqueue, fail, list, promoteDueFailed, resetRunning } from '../../../src/queue/repository.js';
 
 describe('queue repository', () => {
   let ephemeral: EphemeralDb;
@@ -8,6 +9,7 @@ describe('queue repository', () => {
   beforeAll(async () => { ephemeral = await createEphemeralDb(); });
   afterAll(async () => { await ephemeral.destroy(); });
   beforeEach(async () => { await ephemeral.db.deleteFrom('work_items').execute(); });
+  afterEach(() => { vi.useRealTimers(); });
 
   it('exposes type, project, state, attempts and last failure reason (FR-0003)', async () => {
     await enqueue(ephemeral.db, { type: 'sync', project: 'product-a' });
@@ -45,7 +47,7 @@ describe('queue repository', () => {
     await enqueue(ephemeral.db, { type: 'a' });
     await ephemeral.db.updateTable('work_items').set({ state: 'running' }).execute();
 
-    const count = await resetRunning(ephemeral.db);
+    const count = await withExclusivity(ephemeral.db, resetRunning);
 
     expect(count).toBe(1);
     expect((await list(ephemeral.db))[0]).toMatchObject({ state: 'pending', attempts: 1 });
@@ -87,5 +89,18 @@ describe('queue repository', () => {
     const claimed = await claim(ephemeral.db);
 
     expect(claimed).toMatchObject({ state: 'running', lastFailureReason: 'remote unreachable' });
+  });
+
+  it('schedules the retry on the database clock, whatever the process clock says', async () => {
+    const id = await enqueue(ephemeral.db, { type: 'a' });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 3_600_000);
+
+    await fail(ephemeral.db, id, 'boom', 0);
+    vi.useRealTimers();
+    await promoteDueFailed(ephemeral.db);
+    const claimed = await claim(ephemeral.db);
+
+    expect(claimed?.id).toBe(id);
   });
 });

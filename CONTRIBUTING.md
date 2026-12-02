@@ -47,6 +47,7 @@ pnpm or PostgreSQL locally.
 | Install dependencies on a fresh checkout | `docker compose run --rm app pnpm install --frozen-lockfile` |
 | Add or change a dependency; commit `pnpm-lock.yaml` with `package.json` | `docker compose run --rm app pnpm install` |
 | Verify everything (the `verify` script of `package.json`) | `docker compose run --rm app pnpm verify` |
+| Apply migrations to the compose store | `docker compose run --rm -e GRIMOIRE_ROLES=migrate app sh -c "pnpm build && node dist/src/main.js"` |
 | Tear down and clean | `docker compose down -v` |
 
 Continuous integration runs the first and the third line, from

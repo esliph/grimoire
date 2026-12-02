@@ -106,6 +106,7 @@ describe('measurement runner', () => {
       configuration: 'linguistics',
       run: 0,
       questionId: 'p001',
+      kind: 'empty-expression',
       reason: 'empty after stop words',
     });
   });

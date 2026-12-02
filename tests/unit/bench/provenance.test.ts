@@ -47,6 +47,12 @@ describe('benchCommit', () => {
     expect(() => benchCommit({ ...clean, GRIMOIRE_BENCH_COMMIT: commit })).toThrow(/git rev-parse HEAD/);
   });
 
+  it('accepts a 40-character hash', () => {
+    const hash = 'a'.repeat(40);
+
+    expect(benchCommit({ ...clean, GRIMOIRE_BENCH_COMMIT: hash })).toBe(hash);
+  });
+
   it('rejects a missing commit', () => {
     expect(() => benchCommit({ GRIMOIRE_BENCH_TREE_CLEAN: 'yes' })).toThrow(/GRIMOIRE_BENCH_COMMIT/);
   });

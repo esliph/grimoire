@@ -118,23 +118,32 @@ describe('rewriter used entries', () => {
   });
 
   it('changes when a used entry changes', async () => {
-    const [before, after] = [await digestAfterRun(tempPath(), 'old terms'), await digestAfterRun(tempPath(), 'new terms')];
+    const oldPath = tempPath();
+    const newPath = tempPath();
+
+    const before = await digestAfterRun(oldPath, 'old terms');
+    const after = await digestAfterRun(newPath, 'new terms');
 
     expect(before).not.toBe(after);
   });
 });
 
 describe('glossaryTokenCost', () => {
-  it('reports the difference to the same message with an empty glossary', async () => {
-    const countWords = vi.fn(async (text: string) => 10 + text.split(/\s+/).length);
-    const empty = buildGlossary([], '');
+  const messageOverhead = 3;
+  const countLines = async (text: string): Promise<number> => messageOverhead + text.split('\n').length;
 
-    const cost = await glossaryTokenCost(countWords, glossary);
+  it('reports the glossary text minus the message wrapper, label lines included', async () => {
+    const cost = await glossaryTokenCost(countLines, glossary);
 
-    const withGlossary = await countWords(glossaryAsText(glossary));
-    const withoutGlossary = await countWords(glossaryAsText(empty));
-    expect(cost).toBe(withGlossary - withoutGlossary);
-    expect(cost).toBeGreaterThan(0);
+    expect(cost).toBe(5);
+  });
+
+  it('subtracts the count of a one-token message, not of an empty glossary', async () => {
+    const count = vi.fn(countLines);
+
+    await glossaryTokenCost(count, glossary);
+
+    expect(count.mock.calls.map(([text]) => text)).toEqual([glossaryAsText(glossary), 'x']);
   });
 });
 

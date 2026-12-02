@@ -12,7 +12,7 @@ import {
 } from './metrics.js';
 import type { QuestionSet, ReferenceQuestion } from './questions.js';
 import type { Rewriter } from './rewrite.js';
-import { buildIndex, QueryRejected, type BenchIndex, type SearchResult } from './search-index.js';
+import { buildIndex, QueryRejected, type BenchIndex, type RejectionKind, type SearchResult } from './search-index.js';
 
 // At least three repetitions, so that the report shows the spread of the rewrite (OD-0003).
 export const REWRITE_RUNS = 3;
@@ -40,6 +40,7 @@ export type RejectedQuery = {
   configuration: string;
   run: number | null;
   questionId: string;
+  kind: RejectionKind;
   reason: string;
 };
 
@@ -97,7 +98,7 @@ function searchOrRecord(
   } catch (error) {
     if (!(error instanceof QueryRejected)) throw error;
 
-    rejected.push({ ...where, questionId: planned.question.id, reason: error.message });
+    rejected.push({ ...where, questionId: planned.question.id, kind: error.kind, reason: error.message });
     return [];
   }
 }

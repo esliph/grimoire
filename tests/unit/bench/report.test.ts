@@ -169,7 +169,8 @@ describe('buildReport', () => {
   it('keeps Slice 1 from starting when the best recall@5 is below 85%', () => {
     const text = reportOf(measurementOf({ ...staircase, 'glossary+linguistics': 0.8 }));
 
-    expect(text).toContain('Slice 1 does **not** start');
+    expect(text).toContain('Slice 1 does **not** start as specified.');
+    expect(text).not.toContain('point criterion');
   });
 
   it('computes each contribution as the configuration with the variable minus the one without it', () => {
@@ -208,13 +209,37 @@ describe('buildReport', () => {
       configuration: 'glossary',
       run: 1,
       questionId: 'q2',
+      kind: 'fts5-syntax',
       reason: 'fts5: syntax error near "secret-expression"',
     };
 
     const text = reportOf(measurementOf(staircase, [rejected]));
 
-    expect(text).toContain('- glossary, repetition 2, question q2');
+    expect(text).toContain('## Rejected queries');
+    expect(text).toContain('- glossary, repetition 2, question q2: FTS5 syntax');
     expect(text).not.toContain('secret-expression');
+  });
+
+  it('tells an empty expression apart from an FTS5 syntax error in the category', () => {
+    const rejected: RejectedQuery = {
+      configuration: 'none',
+      run: null,
+      questionId: 'q1',
+      kind: 'empty-expression',
+      reason: 'empty after stop words',
+    };
+
+    const text = reportOf(measurementOf(staircase, [rejected]));
+
+    expect(text).toContain('- none, no repetition, question q1: empty expression');
+    expect(text).not.toContain('FTS5 syntax');
+  });
+
+  it('labels the digest as covering the rewrites this run used', () => {
+    const text = reportOf(measurementOf(staircase));
+
+    expect(text).toContain('- Rewrites used sha256 (entries this run read or wrote, sorted by key, JSON):');
+    expect(text).not.toContain('Rewrite cache sha256');
   });
 });
 
@@ -224,11 +249,27 @@ describe('buildDetailReport', () => {
       configuration: 'glossary',
       run: 1,
       questionId: 'q2',
+      kind: 'fts5-syntax',
       reason: 'fts5: syntax error',
     };
 
     const text = buildDetailReport({ measurement: measurementOf(staircase, [rejected]), questionSet });
 
-    expect(text).toContain('- glossary, repetition 2, question q2: fts5: syntax error');
+    expect(text).toContain('## Rejected queries');
+    expect(text).toContain('- glossary, repetition 2, question q2: FTS5 syntax — fts5: syntax error');
+  });
+
+  it('says there was no repetition for a rejected raw question', () => {
+    const rejected: RejectedQuery = {
+      configuration: 'none',
+      run: null,
+      questionId: 'q1',
+      kind: 'empty-expression',
+      reason: 'empty expression',
+    };
+
+    const text = buildDetailReport({ measurement: measurementOf(staircase, [rejected]), questionSet });
+
+    expect(text).toContain('- none, no repetition, question q1: empty expression — empty expression');
   });
 });

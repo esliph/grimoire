@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod/v4';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { buildGlossary, glossaryAsText, type Glossary } from './glossary.js';
+import { glossaryAsText, type Glossary } from './glossary.js';
 import { entriesDigest, sha256 } from './provenance.js';
 import type { ReferenceQuestion } from './questions.js';
 
@@ -108,9 +108,10 @@ export function createTokenCounter(): CountTokens {
 
 export async function glossaryTokenCost(count: CountTokens, glossary: Glossary): Promise<number> {
   const withGlossary = await count(glossaryAsText(glossary));
-  const withoutGlossary = await count(glossaryAsText(buildGlossary([], '')));
+  const wrapperOnly = await count('x');
 
-  return withGlossary - withoutGlossary;
+  // The residual is about one token: the one-token message is subtracted along with the wrapper.
+  return withGlossary - wrapperOnly;
 }
 
 export function createRewriter(options: {
@@ -140,7 +141,6 @@ export function createRewriter(options: {
       const cached = cache[key];
       if (cached !== undefined) {
         used[key] = cached;
-
         return cached;
       }
 

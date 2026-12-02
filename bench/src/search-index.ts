@@ -9,9 +9,19 @@ export type BenchIndex = {
   close(): void;
 };
 
-export class QueryRejected extends Error {}
+export type RejectionKind = 'fts5-syntax' | 'empty-expression';
 
-// Initial values, not measured; calibrate in Slice 1, on a question set other than this measurement's. Held fixed across the four configurations (FR-0010).
+export class QueryRejected extends Error {
+  constructor(
+    readonly kind: RejectionKind,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// Initial values, not measured; calibrate in Slice 1, on a question set other than this measurement's.
+// Held fixed across the four configurations (FR-0010).
 // One weight per declared column, in declaration order: FTS5 requires one even for the UNINDEXED `identity`.
 const BM25_WEIGHTS = [0.0, 8.0, 4.0, 6.0, 6.0, 1.0, 0.6] as const;
 
@@ -77,16 +87,16 @@ export function buildIndex(
     search(text, limit) {
       const expression = expandQuery(text, config);
       if (expression === '') {
-        if (config.stopWords.size === 0) return [];
+        const keptByStopWords = expandQuery(text, { ...config, stopWords: new Set() }) !== '';
 
-        throw new QueryRejected('empty after stop words');
+        throw new QueryRejected('empty-expression', keptByStopWords ? 'empty after stop words' : 'empty expression');
       }
 
       try {
         return query.all(expression, limit);
       } catch (error) {
         if (error instanceof Database.SqliteError && error.message.startsWith('fts5:')) {
-          throw new QueryRejected(`${error.message} — expression: ${expression}`);
+          throw new QueryRejected('fts5-syntax', `${error.message} — expression: ${expression}`);
         }
 
         throw error;

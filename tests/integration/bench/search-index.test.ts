@@ -3,6 +3,17 @@ import { loadCorpus, type BenchDocument } from '../../../bench/src/corpus.js';
 import { buildIndex, QueryRejected, type BenchIndex } from '../../../bench/src/search-index.js';
 import { LINGUISTICS_OFF, LINGUISTICS_ON } from '../../../bench/src/linguistics.js';
 
+function rejectionOf(search: () => unknown): QueryRejected {
+  try {
+    search();
+  } catch (error) {
+    if (error instanceof QueryRejected) return error;
+    throw error;
+  }
+
+  throw new Error('the search was not rejected');
+}
+
 describe('bench FTS5 index', () => {
   let corpus: BenchDocument[];
   let withLinguistics: BenchIndex;
@@ -64,12 +75,25 @@ describe('bench FTS5 index', () => {
   });
 
   it('with the layer on, a query that reduces to stop words is rejected with its reason', () => {
-    expect(() => withLinguistics.search('de a o', 5)).toThrow(QueryRejected);
-    expect(() => withLinguistics.search('de a o', 5)).toThrow('empty after stop words');
+    const search = () => withLinguistics.search('de a o', 5);
+
+    expect(search).toThrow(QueryRejected);
+    expect(search).toThrow('empty after stop words');
+    expect(rejectionOf(search).kind).toBe('empty-expression');
   });
 
-  it('with the layer off, a query with no term of two characters returns an empty list', () => {
-    expect(withoutLinguistics.search('a', 5)).toEqual([]);
+  it('with the layer on, a query of one-character terms is rejected without blaming stop words', () => {
+    const rejection = rejectionOf(() => withLinguistics.search('x', 5));
+
+    expect(rejection.kind).toBe('empty-expression');
+    expect(rejection.message).toBe('empty expression');
+  });
+
+  it('with the layer off, a query with no term of two characters is rejected as an empty expression', () => {
+    const rejection = rejectionOf(() => withoutLinguistics.search('a', 5));
+
+    expect(rejection.kind).toBe('empty-expression');
+    expect(rejection.message).toBe('empty expression');
   });
 
   it('a dictionary entry expands the query at search time (FR-0022)', () => {

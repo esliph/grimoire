@@ -1,6 +1,7 @@
 import { aggregate, type QuestionMetric, type QuestionScore } from './metrics.js';
 import type { QuestionSet, ReferenceQuestion } from './questions.js';
 import type { ConfigurationName, ConfigurationResult, Measurement, RawQuestionResult, RejectedQuery } from './runner.js';
+import type { RejectionKind } from './search-index.js';
 import {
   BOOTSTRAP_RESAMPLES,
   bootstrapMeanCi,
@@ -300,8 +301,13 @@ function rejectedLabel(rejected: RejectedQuery): string {
   return `${rejected.configuration}, ${run}, question ${rejected.questionId}`;
 }
 
+const REJECTION_CATEGORY: Record<RejectionKind, string> = {
+  'fts5-syntax': 'FTS5 syntax',
+  'empty-expression': 'empty expression',
+};
+
 function rejectedSection(measurement: Measurement): string[] {
-  const lines = ['## Queries rejected by FTS5', ''];
+  const lines = ['## Rejected queries', ''];
 
   if (measurement.rejectedQueries.length === 0) {
     lines.push('No query was rejected.', '');
@@ -309,7 +315,7 @@ function rejectedSection(measurement: Measurement): string[] {
   }
 
   for (const rejected of measurement.rejectedQueries) {
-    lines.push(`- ${rejectedLabel(rejected)}`);
+    lines.push(`- ${rejectedLabel(rejected)}: ${REJECTION_CATEGORY[rejected.kind]}`);
   }
 
   lines.push('');
@@ -357,7 +363,7 @@ function provenanceSection(options: ReportOptions): string[] {
     `- Questions sha256: ${questionSet.questionsDigest}`,
     `- Judgments sha256: ${provenance.judgmentsDigest}`,
     `- Corpus manifest sha256: ${provenance.corpusDigest}`,
-    `- Rewrite cache sha256: ${provenance.rewritesDigest}`,
+    `- Rewrites used sha256 (entries this run read or wrote, sorted by key, JSON): ${provenance.rewritesDigest}`,
     `- Bootstrap: seed ${BOOTSTRAP_SEED}, ${BOOTSTRAP_RESAMPLES} resamples`,
     '',
   ];
@@ -444,12 +450,12 @@ export function buildDetailReport(options: { measurement: Measurement; questionS
     '## Failures of the raw question',
     '',
     ...measurement.rawQuestion.flatMap((row) => rawQuestionDetail(row, questionSet)),
-    '## Queries rejected by FTS5',
+    '## Rejected queries',
     '',
     ...(measurement.rejectedQueries.length === 0
       ? ['No query was rejected.']
       : measurement.rejectedQueries.map(
-          (rejected) => `- ${rejectedLabel(rejected)}: ${rejected.reason}`,
+          (rejected) => `- ${rejectedLabel(rejected)}: ${REJECTION_CATEGORY[rejected.kind]} — ${rejected.reason}`,
         )),
   ];
 

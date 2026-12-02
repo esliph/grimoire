@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
-    "verify": "pnpm typecheck && pnpm lint && pnpm build && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm build && pnpm test"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
@@ -29,6 +29,7 @@
     "eslint": "^9.17.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.19.0",
+    "undici": "^7.2.0",
     "vitest": "^3.0.0"
   },
   "packageManager": "pnpm@9.15.0"

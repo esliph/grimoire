@@ -132,4 +132,41 @@ describe('validateSet', () => {
 
     expect(() => validateSet(input(questions(30), { judgments: anonymous }), corpus)).toThrow(/judgments\.role/);
   });
+
+  it('accepts an identifier of letters, digits, hyphen and underscore', () => {
+    const listing = questions(30).map((question, i) => (i === 0 ? { ...question, id: 'Q_1-a' } : question));
+
+    expect(validateSet(input(listing), corpus).questions[0]?.id).toBe('Q_1-a');
+  });
+
+  it.each(['p|1', 'p 1', 'p.1', 'p(1)'])('rejects the question identifier %s', (id) => {
+    const listing = questions(30).map((question, i) => (i === 0 ? { ...question, id } : question));
+
+    expect(() => validateSet(input(listing), corpus)).toThrow(/question id/);
+  });
+
+  it.each(['Analyst (Maria)', 'Analyst | Maria', 'Analyst )'])(
+    'rejects the authorship role %s, saying a role is not a name',
+    (role) => {
+      expect(() => validateSet(input(questions(30), { authorship: { ...authorship, role } }), corpus)).toThrow(
+        /job title.*never a person's name/s,
+      );
+    },
+  );
+
+  it.each(['Author (Maria)', 'Author | Maria', 'Author )'])(
+    'rejects the judgments role %s, saying a role is not a name',
+    (role) => {
+      expect(() => validateSet(input(questions(30), { judgments: { ...judgments, role } }), corpus)).toThrow(
+        /job title.*never a person's name/s,
+      );
+    },
+  );
+
+  it('rejects judgments of questions that do not exist, listing every orphan identifier', () => {
+    const listing = questions(30);
+    const correctDocuments = { ...judgedAsA(listing), ghost1: ['a'], ghost2: ['b'] };
+
+    expect(() => validateSet(input(listing, { correctDocuments }), corpus)).toThrow(/ghost1.*ghost2/s);
+  });
 });

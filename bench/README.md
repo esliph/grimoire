@@ -19,7 +19,9 @@ The directory is not versioned. Do not use synthetic documents.
 
 1. Send `bench/questions.example.yaml` to someone who serves users. They write
    30 to 50 questions in `bench/questions.yaml` without consulting the
-   documentation, and fill in `authorship`.
+   documentation, and fill in `authorship`. Each question `id` uses only
+   letters, digits, `-` and `_`. `authorship.role` is a job title, never a
+   person's name: it cannot contain `(`, `)` or `|`.
 2. Freeze the file and record its digest:
 
    ~~~bash
@@ -32,6 +34,11 @@ Send the frozen `bench/questions.yaml`, its digest and
 `bench/judgments.example.yaml` to someone who knows the documentation. They fill
 in `bench/judgments.yaml`, with the digest in `judgments.questions_sha256`. The
 bench refuses judgments recorded against another version of the questions.
+`judgments.role` follows the same rule as `authorship.role`, and a key of
+`correct_documents` that is not a question `id` is an error. Documents are cited
+by identity: the file name without `.md`, or the `identity:` of its front
+matter. Two files with the same name in different folders need an `identity:`
+on one of them, or the corpus does not load.
 
 ## 4. Run once
 

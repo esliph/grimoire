@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadCorpus, type BenchDocument } from '../../../bench/src/corpus.js';
-import { buildIndex, type BenchIndex } from '../../../bench/src/search-index.js';
+import { buildIndex, QueryRejected, type BenchIndex } from '../../../bench/src/search-index.js';
 import { LINGUISTICS_OFF, LINGUISTICS_ON } from '../../../bench/src/linguistics.js';
 
 describe('bench FTS5 index', () => {
@@ -63,8 +63,13 @@ describe('bench FTS5 index', () => {
     expect(withoutLinguistics.search('cancelamos', 5)).toEqual([]);
   });
 
-  it('a query that reduces to stop words returns an empty list, not an error', () => {
-    expect(withLinguistics.search('de a o', 5)).toEqual([]);
+  it('with the layer on, a query that reduces to stop words is rejected with its reason', () => {
+    expect(() => withLinguistics.search('de a o', 5)).toThrow(QueryRejected);
+    expect(() => withLinguistics.search('de a o', 5)).toThrow('empty after stop words');
+  });
+
+  it('with the layer off, a query with no term of two characters returns an empty list', () => {
+    expect(withoutLinguistics.search('a', 5)).toEqual([]);
   });
 
   it('a dictionary entry expands the query at search time (FR-0022)', () => {

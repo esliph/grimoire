@@ -97,6 +97,19 @@ describe('measurement runner', () => {
     expect(calls).toBe(questionSet.questions.length * 2 * RUNS);
   });
 
+  it('reports a rewrite that is only stop words as rejected, with its repetition and reason', async () => {
+    const onlyStopWords: CallModel = async () => 'de a o';
+
+    const measurement = await measure(onlyStopWords);
+
+    expect(measurement.rejectedQueries).toContainEqual({
+      configuration: 'linguistics',
+      run: 0,
+      questionId: 'p001',
+      reason: 'empty after stop words',
+    });
+  });
+
   it('measures the raw question with each linguistic variant, apart from the four configurations', async () => {
     const measurement = await measure(fakeRewrite);
 

@@ -43,6 +43,14 @@ async function listMarkdown(root: string): Promise<string[]> {
   return paths.sort();
 }
 
+function parseFile(path: string, raw: string): { data: Record<string, unknown>; content: string } {
+  try {
+    return matter(raw);
+  } catch (error) {
+    throw new Error(`could not parse the header block of ${path}`, { cause: error });
+  }
+}
+
 // Tolerant on purpose: the bench corpus is real documentation, which may not
 // follow the canonical schema.
 export async function loadCorpus(root: string): Promise<BenchDocument[]> {
@@ -57,7 +65,7 @@ export async function loadCorpus(root: string): Promise<BenchDocument[]> {
 
   for (const path of paths) {
     const raw = await readFile(path, 'utf8');
-    const { data, content } = matter(raw);
+    const { data, content } = parseFile(path, raw);
 
     const baseName = basename(path, '.md');
     const identity =
@@ -83,16 +91,17 @@ export async function loadCorpus(root: string): Promise<BenchDocument[]> {
     });
   }
 
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const document of documents) {
-    if (seen.has(document.identity)) {
+    const first = seen.get(document.identity);
+    if (first !== undefined) {
       throw new Error(
-        `duplicate identity in the corpus: "${document.identity}" (${document.path}). ` +
-          'The correct-document set of each question cites identities; they must be unique.',
+        `duplicate identity in the corpus: "${document.identity}" (${first} and ${document.path}). ` +
+          'Judgments cite identities, so they must be unique: set identity: in the header block of one of the two files.',
       );
     }
 
-    seen.add(document.identity);
+    seen.set(document.identity, document.path);
   }
 
   return documents;

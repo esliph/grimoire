@@ -76,7 +76,11 @@ export function buildIndex(
   return {
     search(text, limit) {
       const expression = expandQuery(text, config);
-      if (expression === '') return [];
+      if (expression === '') {
+        if (config.stopWords.size === 0) return [];
+
+        throw new QueryRejected('empty after stop words');
+      }
 
       try {
         return query.all(expression, limit);

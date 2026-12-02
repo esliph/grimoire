@@ -4,20 +4,36 @@ import { z } from 'zod';
 import type { BenchDocument } from './corpus.js';
 import { sha256 } from './provenance.js';
 
+const ROLE_IS_NOT_A_NAME =
+  "a role is a job title, never a person's name: no name enters the versioned report, so it cannot contain '(', ')' or '|'";
+
+const roleSchema = (field: string, requiredMessage: string) =>
+  z
+    .string()
+    .min(1, requiredMessage)
+    .refine((role) => !/[()|]/.test(role), `${field}: ${ROLE_IS_NOT_A_NAME}`);
+
 const QuestionsSchema = z.object({
   authorship: z.object({
     written_by: z.string().min(1, 'authorship.written_by is required'),
-    role: z.string().min(1, 'authorship.role is required: it is the authorship evidence of FR-0009'),
+    role: roleSchema('authorship.role', 'authorship.role is required: it is the authorship evidence of FR-0009'),
     date: z.string().min(1),
     consulted_documentation: z.boolean(),
   }),
-  questions: z.array(z.object({ id: z.string().min(1), text: z.string().min(1) })),
+  questions: z.array(
+    z.object({
+      id: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]+$/, 'question id must use only letters, digits, "-" and "_"'),
+      text: z.string().min(1),
+    }),
+  ),
 });
 
 const JudgmentsSchema = z.object({
   judgments: z.object({
     judged_by: z.string().min(1, 'judgments.judged_by is required'),
-    role: z.string().min(1, 'judgments.role is required'),
+    role: roleSchema('judgments.role', 'judgments.role is required'),
     date: z.string().min(1),
     questions_sha256: z.string().min(1),
   }),
@@ -91,6 +107,13 @@ export function validateSet(
       `the set has ${written.questions.length} questions; ` +
         `FR-0009 requires between ${MIN_QUESTIONS} and ${MAX_QUESTIONS}`,
     );
+  }
+
+  const orphans = Object.keys(judged.correct_documents).filter(
+    (id) => !written.questions.some((question) => question.id === id),
+  );
+  if (orphans.length > 0) {
+    throw new Error(`judgments for questions that do not exist: ${orphans.join(', ')}`);
   }
 
   const identities = new Set(corpus.map((document) => document.identity));

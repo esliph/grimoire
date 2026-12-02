@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadCorpus } from '../../../bench/src/corpus.js';
-import { corpusManifestDigest } from '../../../bench/src/provenance.js';
+import { benchCommit, corpusManifestDigest, entriesDigest } from '../../../bench/src/provenance.js';
 
 async function digestOf(body: string): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), 'grimoire-manifest-'));
@@ -23,5 +23,35 @@ describe('corpusManifestDigest', () => {
     const [before, after] = await Promise.all([digestOf('Acesse o menu de notas.'), digestOf('Acesse o menu fiscal.')]);
 
     expect(before).not.toBe(after);
+  });
+});
+
+describe('entriesDigest', () => {
+  it('does not depend on the order of the entries', () => {
+    expect(entriesDigest({ a: '1', b: '2' })).toBe(entriesDigest({ b: '2', a: '1' }));
+  });
+
+  it('changes when a value changes', () => {
+    expect(entriesDigest({ a: '1' })).not.toBe(entriesDigest({ a: '2' }));
+  });
+});
+
+describe('benchCommit', () => {
+  const clean = { GRIMOIRE_BENCH_COMMIT: '0f3321e', GRIMOIRE_BENCH_TREE_CLEAN: 'yes' };
+
+  it('returns a commit of a clean tree', () => {
+    expect(benchCommit(clean)).toBe('0f3321e');
+  });
+
+  it.each(['', 'HEAD', '0f3321', 'ABCDEF1', `${'a'.repeat(41)}`])('rejects the commit %j', (commit) => {
+    expect(() => benchCommit({ ...clean, GRIMOIRE_BENCH_COMMIT: commit })).toThrow(/git rev-parse HEAD/);
+  });
+
+  it('rejects a missing commit', () => {
+    expect(() => benchCommit({ GRIMOIRE_BENCH_TREE_CLEAN: 'yes' })).toThrow(/GRIMOIRE_BENCH_COMMIT/);
+  });
+
+  it.each([undefined, 'no', 'true'])('rejects a tree not confirmed clean (%j)', (flag) => {
+    expect(() => benchCommit({ ...clean, GRIMOIRE_BENCH_TREE_CLEAN: flag })).toThrow(/git status --porcelain/);
   });
 });

@@ -39,9 +39,12 @@ bench refuses judgments recorded against another version of the questions.
 docker compose run --rm \
   -e ANTHROPIC_API_KEY \
   -e GRIMOIRE_BENCH_DOMAIN="<one line describing the product's domain>" \
-  -e GRIMOIRE_BENCH_COMMIT="$(git rev-parse HEAD)" \
+  -e GRIMOIRE_BENCH_COMMIT="$(git rev-parse HEAD)"   -e GRIMOIRE_BENCH_TREE_CLEAN="$([ -z "$(git status --porcelain)" ] && echo yes || echo no)" \
   app sh -c "pnpm build && pnpm bench"
 ~~~
+
+The run refuses to start unless `GRIMOIRE_BENCH_COMMIT` is a commit hash and
+`GRIMOIRE_BENCH_TREE_CLEAN` is `yes`, so the commit in the report is the code that ran.
 
 Run it once on a question set. Do not change weights, stop words, the prompt or
 the glossary and rerun on the same questions.
@@ -52,5 +55,5 @@ the glossary and rerun on the same questions.
   digests. It can be versioned.
 - `bench/output/report-detail.md`: question text, expected and retrieved
   documents. It stays out of version control.
-- `bench/output/rewrites.json`: the rewrite cache. Its digest is in the report;
-  deleting it changes the numbers of the next run.
+- `bench/output/rewrites.json`: the rewrite cache. The report's digest covers only
+  the entries this run used; deleting it changes the numbers of the next run.

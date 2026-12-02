@@ -3,8 +3,8 @@ import { dirname } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod/v4';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { glossaryAsText, type Glossary } from './glossary.js';
-import { sha256 } from './provenance.js';
+import { buildGlossary, glossaryAsText, type Glossary } from './glossary.js';
+import { entriesDigest, sha256 } from './provenance.js';
 import type { ReferenceQuestion } from './questions.js';
 
 // One model for the four configurations: a different model per arm would be a
@@ -26,6 +26,7 @@ export type CountTokens = (text: string) => Promise<number>;
 
 export type Rewriter = {
   rewrite(question: ReferenceQuestion, glossary: Glossary | null, run: number): Promise<string>;
+  usedEntriesDigest(): string;
 };
 
 function buildPrompt(question: ReferenceQuestion, glossary: Glossary | null): string {
@@ -105,6 +106,13 @@ export function createTokenCounter(): CountTokens {
   };
 }
 
+export async function glossaryTokenCost(count: CountTokens, glossary: Glossary): Promise<number> {
+  const withGlossary = await count(glossaryAsText(glossary));
+  const withoutGlossary = await count(glossaryAsText(buildGlossary([], '')));
+
+  return withGlossary - withoutGlossary;
+}
+
 export function createRewriter(options: {
   cachePath: string;
   callModel?: CallModel;
@@ -114,6 +122,7 @@ export function createRewriter(options: {
   const cache: Record<string, string> = existsSync(options.cachePath)
     ? (JSON.parse(readFileSync(options.cachePath, 'utf8')) as Record<string, string>)
     : {};
+  const used: Record<string, string> = {};
 
   const persist = (): void => {
     mkdirSync(dirname(options.cachePath), { recursive: true });
@@ -129,13 +138,20 @@ export function createRewriter(options: {
       const key = `${REWRITE_MODEL}|${arm}|${question.id}|run=${run}|${sha256(prompt)}`;
 
       const cached = cache[key];
-      if (cached !== undefined) return cached;
+      if (cached !== undefined) {
+        used[key] = cached;
+
+        return cached;
+      }
 
       const rewritten = await call(prompt);
       cache[key] = rewritten;
+      used[key] = rewritten;
       persist();
 
       return rewritten;
     },
+
+    usedEntriesDigest: () => entriesDigest(used),
   };
 }

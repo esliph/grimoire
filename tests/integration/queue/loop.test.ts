@@ -1,5 +1,7 @@
+import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '../../../src/db/postgres/connection.js';
+import { WORKER_LOCK_KEY } from '../../../src/queue/exclusion.js';
 import { startWorkLoop } from '../../../src/queue/loop.js';
 import { enqueue, list } from '../../../src/queue/repository.js';
 import type { Handler } from '../../../src/queue/types.js';
@@ -112,6 +114,32 @@ describe('work loop', () => {
     await secondDb.destroy();
 
     expect(new Set(processedBy)).toEqual(new Set(['first']));
+  });
+
+  it('recovers when the connection holding the lock is terminated by the server', async () => {
+    const loopDb = createDb(ephemeral.url);
+    const errors: unknown[] = [];
+    const record: Handler = async ({ item, tx }) => {
+      await recordEffect(tx, item.id);
+    };
+    const loop = startWorkLoop({
+      db: loopDb,
+      handlers: new Map([['record', record]]),
+      intervalMs: 20,
+      onStoreError: (error) => errors.push(error),
+    });
+    const lockHolder = async () =>
+      sql<{ pid: number }>`SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND objid = ${WORKER_LOCK_KEY} AND granted`.execute(ephemeral.db);
+    await waitFor(async () => (await lockHolder()).rows.length === 1);
+
+    const [{ pid }] = (await lockHolder()).rows as [{ pid: number }];
+    await sql`SELECT pg_terminate_backend(${pid})`.execute(ephemeral.db);
+    await enqueue(ephemeral.db, { type: 'record' });
+    await waitFor(async () => (await list(ephemeral.db, { states: ['completed'] })).length === 1);
+    await loop.stop();
+    await loopDb.destroy();
+
+    expect(errors.length).toBeGreaterThanOrEqual(1);
   });
 
   it('logs a store error and keeps polling instead of rejecting', async () => {

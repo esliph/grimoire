@@ -87,4 +87,11 @@ describe('architectural boundaries', () => {
 
     await expect(runBoundaries()).rejects.toMatchObject(failsWithRule('credential-code-no-store'));
   });
+
+  it('fails the query role reaching the operational store through a shared module (FR-0008)', async () => {
+    plantViolation('src', 'bridge', "import { createDb } from './db/postgres/connection.js';\nexport const use = createDb;\n");
+    plantViolation(QUERY_ROLE, 'transitive', "import { use } from '../../__violation-bridge.js';\nexport const call = use;\n");
+
+    await expect(runBoundaries()).rejects.toMatchObject(failsWithRule('query-no-operational-store'));
+  });
 });

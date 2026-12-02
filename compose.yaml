@@ -32,10 +32,18 @@ services:
     working_dir: /app
 
   # Distributed topology: same image, roles separated by configuration.
-  admin:
+  migrate:
     profiles: ['distributed']
     build: { context: ., target: prod }
     depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      GRIMOIRE_ROLES: migrate
+      GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire
+
+  admin:
+    profiles: ['distributed']
+    build: { context: ., target: prod }
+    depends_on: { migrate: { condition: service_completed_successfully } }
     environment:
       GRIMOIRE_ROLES: admin
       GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire
@@ -44,7 +52,7 @@ services:
   worker:
     profiles: ['distributed']
     build: { context: ., target: prod }
-    depends_on: { postgres: { condition: service_healthy } }
+    depends_on: { migrate: { condition: service_completed_successfully } }
     environment:
       GRIMOIRE_ROLES: worker
       GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire

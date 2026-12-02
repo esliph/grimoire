@@ -189,3 +189,7 @@ out.
 | Variable | Read by | Required | Default |
 | --- | --- | --- | --- |
 | `GRIMOIRE_ROLES` | every process | yes | none — `all` or a comma-separated list of `admin`, `worker`, `query`, `migrate` |
+| `GRIMOIRE_POSTGRES_URL` | `admin`, `worker`, `migrate` | yes for those roles; refused at startup in a process that takes on only `query` (`CON-0001`) | none |
+| `GRIMOIRE_ADMIN_PORT` | `admin` | no | `3000` |
+| `GRIMOIRE_QUERY_PORT` | `query` | no | `3001` |
+| `GRIMOIRE_MASTER_KEY` | — in this slice; refused at startup in a process that takes on only `query` (`CON-0001`) | no | none |

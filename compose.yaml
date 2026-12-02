@@ -31,5 +31,31 @@ services:
       - node_modules:/app/node_modules
     working_dir: /app
 
+  # Distributed topology: same image, roles separated by configuration.
+  admin:
+    profiles: ['distributed']
+    build: { context: ., target: prod }
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      GRIMOIRE_ROLES: admin
+      GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire
+    ports: ['3000:3000']
+
+  worker:
+    profiles: ['distributed']
+    build: { context: ., target: prod }
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      GRIMOIRE_ROLES: worker
+      GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire
+
+  query:
+    profiles: ['distributed']
+    build: { context: ., target: prod }
+    # No GRIMOIRE_POSTGRES_URL and no GRIMOIRE_MASTER_KEY (CON-0001).
+    environment:
+      GRIMOIRE_ROLES: query
+    ports: ['3001:3001']
+
 volumes:
   node_modules:

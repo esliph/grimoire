@@ -1,13 +1,17 @@
-import { parseRoles } from './config/roles.js';
-import { runMigrateRole } from './roles/migrate/index.js';
+import { loadConfig } from './config/env.js';
+import { startProcess } from './bootstrap.js';
 
-const roles = parseRoles(process.env.GRIMOIRE_ROLES);
+const config = loadConfig(process.env);
+const proc = await startProcess(config);
 
-if (roles.has('migrate')) {
-  const url = process.env.GRIMOIRE_POSTGRES_URL;
-  if (url === undefined || url === '') {
-    throw new Error('GRIMOIRE_POSTGRES_URL is required for the migrate role');
-  }
+const migrateOnly = config.roles.size === 1 && config.roles.has('migrate');
+if (migrateOnly) {
+  await proc.stop();
+  process.exit(0);
+}
 
-  await runMigrateRole(url);
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    void proc.stop().then(() => process.exit(0));
+  });
 }

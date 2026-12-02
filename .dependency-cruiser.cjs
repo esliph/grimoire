@@ -58,6 +58,24 @@ module.exports = {
       to: { path: '^src/db/', reachable: true },
     },
     {
+      name: 'production-does-not-import-bench',
+      comment:
+        'FR-0043: the bench is disposable and is not maintained after the measurement. ' +
+        'What crosses into Slice 1 are parameters, not code.',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: '^bench/' },
+    },
+    {
+      name: 'bench-does-not-import-production',
+      comment:
+        'FR-0043: the bench runs with no project registration, no publishable ' +
+        'artifact and no read operations — hence without depending on the code that implements them.',
+      severity: 'error',
+      from: { path: '^bench/' },
+      to: { path: '^src/' },
+    },
+    {
       name: 'no-circular-dependency',
       severity: 'error',
       from: {},

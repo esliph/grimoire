@@ -4,3 +4,7 @@ dist/
 *.log
 .pnpm-store/
 __violation-*.ts
+bench/corpus/
+bench/questions.yaml
+bench/judgments.yaml
+bench/output/

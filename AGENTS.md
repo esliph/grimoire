@@ -40,7 +40,10 @@ trigger, record it anyway and ask what it would be.
 | `src/publishing/**`  | `docs/requirements/rules.md`          | Pointer swap, rollback and retention are rules, not implementation.                                         |
 | `src/validation/**`  | `docs/requirements/rules.md`          | What quarantines a document and what lets it through is a rule with an ID, not the implementer's decision.  |
 | `src/db/**`          | `docs/decisions/adrs/`                | Data format and operational store migration are decisions that are costly to reverse.                       |
-| `src/config/**`      | `docs/requirements/non-functional.md` | A role defined by configuration and a new `GRIMOIRE_` variable are operations requirements.                 |
+| `src/config/**`      | `docs/requirements/non-functional.md`, `docs/reference/configuration.md` | A role defined by configuration and a new `GRIMOIRE_` variable are operations requirements; the reference lists the roles and the startup refusals. |
+| `src/roles/**`, `src/bootstrap.ts` | `docs/reference/http-endpoints.md`, `docs/explanation/architecture.md` | An endpoint, a port or the start order is what an operator looks up.                 |
+| `compose.yaml`, `Dockerfile`, `package.json` scripts | `docs/reference/commands.md`, `docs/tutorials/`, `docs/how-to/` | Readers run the guides' commands as written.                                       |
+| `.dependency-cruiser.cjs` | `docs/explanation/architecture.md` | The architecture page lists each boundary rule.                                                             |
 
 ## What to avoid
 
@@ -62,14 +65,17 @@ trigger, record it anyway and ask what it would be.
 | How well must it work, and within which limits? | `docs/requirements/non-functional.md` (`NFR`, `CON`) |
 | What is the rule for this case?               | `docs/requirements/rules.md` (`BR`)                    |
 | How is work done here? When is it done?       | `CONTRIBUTING.md`, `docs/definition-of-done.md`        |
+| How do I run, operate or understand it?       | `docs/README.md` → `docs/tutorials/`, `how-to/`, `reference/`, `explanation/` |
 
 The ADR and debt directories are born with the first item, together with a
-`TEMPLATE.md`. The last row is not canon: it is a working agreement, kept by hand.
+`TEMPLATE.md`. The last two rows are not canon: the working agreement and the
+guides are kept by hand, outside `kanon`. A guide that disagrees with the canon
+is wrong; fix the guide.
 
 ## Source documents
 
-`docs/superpowers/` holds the inputs this project originated from — the
-architecture survey, the design spec and the implementation plans. The survey
+`docs/superpowers/` holds the inputs this project originated from — the two
+research surveys, the design spec, the implementation plans and their reviews. The survey
 and the spec are history: nobody maintains them and nothing updates them. The
 plans are still to be executed: they cite canon IDs, write decisions to
 `docs/decisions/adrs/`, and each task carries the canon step the table above

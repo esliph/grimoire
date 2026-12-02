@@ -14407,7 +14407,7 @@ Covers FR-0042 and the closing of FR-0007 with the full rebuild. It turns the NF
 - Create: `measurements/stats.ts`, `measurements/synthetic-corpus.ts`, `measurements/environment.ts`, `measurements/rebuild.ts`, `measurements/history.ts`, `measurements/latency.ts`, `measurements/main.ts`
 - Create: `scripts/verify-topologies.sh`, `scripts/seed-topology.ts`, `compose.verify.yaml`
 - Create: `docs/decisions/adrs/NNNN-artifact-is-a-single-sqlite-file/measurements.md` — the annex Task 10's ADR promises; `NNNN` is the number kanon gave that ADR. Nothing is written under `docs/superpowers/`, which is source history.
-- Modify: `tests/integration/backup-restore.test.ts`, `docs/operations/backup-restore.md`, `package.json` (`measure` script), `tsconfig.json` (`include` covers `measurements`, `scripts` and `tests/integration/support/mcp.ts`, which the measurement imports), `.gitignore` (`measurements/output/`, like `bench/output/` in Slice 0.5), `docs/decisions/adrs/NNNN-artifact-is-a-single-sqlite-file.md` (Confirmation, through `kanon`)
+- Modify: `tests/integration/backup-restore.test.ts`, `docs/how-to/back-up-and-restore.md`, `package.json` (`measure` script), `tsconfig.json` (`include` covers `measurements`, `scripts` and `tests/integration/support/mcp.ts`, which the measurement imports), `.gitignore` (`measurements/output/`, like `bench/output/` in Slice 0.5), `docs/decisions/adrs/NNNN-artifact-is-a-single-sqlite-file.md` (Confirmation, through `kanon`)
 - Test: `tests/unit/measurements.test.ts`
 
 **Interfaces:**
@@ -15203,7 +15203,7 @@ async function contentDigestOf(storage: Storage, temp: string): Promise<string> 
 
 Import `SyncDeps` from `src/sync/handlers.js`, `Storage` from `src/publishing/storage/index.js`, and `validateProfilesFile` from `src/artifact/profiles.js`. The content digest ignores `generatedAt`, so two builds of the same content match even though the SQLite files differ byte for byte.
 
-Update `docs/operations/backup-restore.md`: the "Rehearse the restore" section now also says the test runs "Restore" steps 4 and 7 over a copy of the clones and compares the content digest of the rebuilt artifact with the pre-backup one.
+Update `docs/how-to/back-up-and-restore.md`: the "Rehearse the restore" section now also says the test runs "Restore" steps 4 and 7 over a copy of the clones and compares the content digest of the rebuilt artifact with the pre-backup one.
 
 Run: `docker compose run --rm app sh -c "pnpm build && pnpm vitest run tests/integration/backup-restore.test.ts"`
 Expected: PASS — 3 tests
@@ -15812,4 +15812,4 @@ FR-0020, FR-0036, FR-0040, OD-0010."
 
 **CS-026** (a query and a document with different morphological forms or spellings match) is closed by the reference cases of the FR-0010 measurement — which live in the [Slice 0.5](2026-09-09-slice-0-5-retrieval-measurement.md) plan — plus the accent and morphological variation cases of Task 7 in this slice.
 
-**Slice exit gate:** `docker compose run --rm app pnpm verify` green, `scripts/verify-topologies.sh` reporting equivalence, the measurements annex of the artifact format ADR (`docs/decisions/adrs/NNNN-artifact-is-a-single-sqlite-file/measurements.md`) filled in with measured numbers, and the three manual verifications recorded — CS-045 in `docs/operations/verifications.md`, CS-009 in `docs/operations/backup-restore.md` (rehearsal and rebuild digest), and CS-002 by inspecting `printenv` in the `query` service.
+**Slice exit gate:** `docker compose run --rm app pnpm verify` green, `scripts/verify-topologies.sh` reporting equivalence, the measurements annex of the artifact format ADR (`docs/decisions/adrs/NNNN-artifact-is-a-single-sqlite-file/measurements.md`) filled in with measured numbers, and the three manual verifications recorded — CS-045 in `docs/operations/verifications.md`, CS-009 in `docs/how-to/back-up-and-restore.md` (rehearsal and rebuild digest), and CS-002 by inspecting `printenv` in the `query` service.

@@ -37,18 +37,15 @@ A line is probably missing from one of these documents. The fix is to
 add it — in the agent contract if it is orientation or index, in the
 owning artifact if it is a rule.
 
-## Commands
+## Getting set up
 
 The only dependency required on your machine is Docker. Do not install Node.js,
 pnpm or PostgreSQL locally.
 
-| What | Command |
-| --- | --- |
-| Install dependencies on a fresh checkout | `docker compose run --rm app pnpm install --frozen-lockfile` |
-| Add or change a dependency; commit `pnpm-lock.yaml` with `package.json` | `docker compose run --rm app pnpm install` |
-| Verify everything (the `verify` script of `package.json`) | `docker compose run --rm app pnpm verify` |
-| Apply migrations to the compose store | `docker compose run --rm -e GRIMOIRE_ROLES=migrate app sh -c "pnpm build && node dist/src/main.js"` |
-| Tear down and clean | `docker compose down -v` |
+1. [Run Grimoire locally](docs/tutorials/first-run.md) once.
+2. Read the [architecture](docs/explanation/architecture.md) and
+   [how the documentation is organized](docs/explanation/how-the-documentation-is-organized.md).
+3. Before pushing, [verify the change](docs/how-to/verify-a-change.md) with the
+   same command CI runs.
 
-Continuous integration runs the first and the third line, from
-`.github/workflows/verify.yml`.
+Every command is in the [commands reference](docs/reference/commands.md).

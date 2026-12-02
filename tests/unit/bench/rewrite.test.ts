@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { buildGlossary } from '../../../bench/src/glossary.js';
-import { createRewriter, REWRITE_MODEL } from '../../../bench/src/rewrite.js';
+import { createRewriter, REWRITE_MODEL, termsFromResponse } from '../../../bench/src/rewrite.js';
 
 const glossary = buildGlossary([], 'Issuing invoices');
 const question = { id: 'p001', text: 'how do I cancel a wrong invoice', correctDocuments: ['a'] };
@@ -87,5 +87,31 @@ describe('rewriter', () => {
     const rewriter = createRewriter({ cachePath: tempPath(), callModel: call });
 
     await expect(rewriter.rewrite(question, glossary, 0)).rejects.toThrow(/model refusal/);
+  });
+});
+
+describe('termsFromResponse', () => {
+  it('joins the parsed terms into one query', () => {
+    const response = { stop_reason: 'end_turn', parsed_output: { terms: ['cancelamento', 'nota'] } };
+
+    expect(termsFromResponse(response)).toBe('cancelamento nota');
+  });
+
+  it('names the token budget when the response was cut off by max_tokens', () => {
+    const response = { stop_reason: 'max_tokens', parsed_output: null };
+
+    expect(() => termsFromResponse(response)).toThrow(/max_tokens/);
+  });
+
+  it('names the refusal category', () => {
+    const response = { stop_reason: 'refusal', stop_details: { category: 'cyber' }, parsed_output: null };
+
+    expect(() => termsFromResponse(response)).toThrow(/refused.*cyber/);
+  });
+
+  it('fails when the response carries no parsed output', () => {
+    const response = { stop_reason: 'end_turn', parsed_output: null };
+
+    expect(() => termsFromResponse(response)).toThrow(/could not be parsed/);
   });
 });

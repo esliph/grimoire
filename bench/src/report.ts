@@ -71,8 +71,13 @@ function questionOf(questionSet: QuestionSet, id: string): ReferenceQuestion {
   return found;
 }
 
+// A mean of thirds that is exactly 85% can land one ulp below it.
+const GATE_TOLERANCE = 1e-9;
+
+const meetsGate = (recall: number): boolean => recall >= RECALL_5_GATE - GATE_TOLERANCE;
+
 export function gateVerdict(point: number, interval: Interval): string {
-  const met = point >= RECALL_5_GATE;
+  const met = meetsGate(point);
   const crosses = interval.low < RECALL_5_GATE && interval.high > RECALL_5_GATE;
   const verdict =
     `**Gate (recall@5 ≥ ${pct(RECALL_5_GATE)}):** ${met ? 'MET' : 'NOT MET'} — ` +
@@ -230,7 +235,7 @@ function bestOf(results: readonly ConfigurationResult[]): ConfigurationResult {
 
 function gateSection(best: ConfigurationResult): string[] {
   const interval = bootstrapMeanCi(recall5(best.perQuestion), freshRandom());
-  const met = best.aggregate.recall[5] >= RECALL_5_GATE;
+  const met = meetsGate(best.aggregate.recall[5]);
 
   return [
     '## Decision gate',
@@ -303,6 +308,23 @@ function perQuestionSection(best: ConfigurationResult): string[] {
   ];
 }
 
+function allConfigurationsPerQuestionSection(results: readonly ConfigurationResult[]): string[] {
+  const [first] = results;
+  if (first === undefined) return [];
+
+  return [
+    '## recall@5 per question, in every configuration',
+    '',
+    `| Question | ${results.map((result) => result.name).join(' | ')} |`,
+    `| --- | ${results.map(() => '---').join(' | ')} |`,
+    ...first.perQuestion.map((score, index) => {
+      const cells = results.map((result) => pct(result.perQuestion[index]!.recall[5]));
+      return `| ${score.id} | ${cells.join(' | ')} |`;
+    }),
+    '',
+  ];
+}
+
 function provenanceSection(options: ReportOptions): string[] {
   const { provenance, questionSet } = options;
 
@@ -332,6 +354,7 @@ export function buildReport(options: ReportOptions): string {
     ...gateSection(best),
     ...failuresSection(results),
     ...rejectedSection(options.measurement),
+    ...allConfigurationsPerQuestionSection(results),
     ...perQuestionSection(best),
     ...provenanceSection(options),
   ];

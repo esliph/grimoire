@@ -11,6 +11,11 @@ import type { ReferenceQuestion } from './questions.js';
 // third factor in the FR-0010 crossing.
 export const REWRITE_MODEL = 'claude-opus-5';
 
+// The model thinks by default and thinking counts against this budget, while the
+// answer itself is a short list of terms. Chosen, not measured: calibrate in the
+// first real run from how many calls end in max_tokens.
+const MAX_TOKENS = 16_000;
+
 const RewriteSchema = z.object({
   terms: z.array(z.string()).min(1).describe('Search terms in the corpus vocabulary'),
 });
@@ -46,31 +51,44 @@ function buildPrompt(question: ReferenceQuestion, glossary: Glossary | null): st
   return parts.join('\n');
 }
 
+type RewriteResponse = {
+  stop_reason: string | null;
+  stop_details?: { category?: string | null } | null;
+  parsed_output?: { terms: string[] } | null;
+};
+
+export function termsFromResponse(response: RewriteResponse): string {
+  // A rewrite lost in silence would be a missing data point and bias the measurement downwards.
+  if (response.stop_reason === 'refusal') {
+    throw new Error(`the model refused the rewrite (category: ${response.stop_details?.category ?? 'unknown'})`);
+  }
+
+  if (response.stop_reason === 'max_tokens') {
+    throw new Error(
+      `the rewrite was cut off by max_tokens (${MAX_TOKENS}); thinking counts against it, so raise the budget instead of rerunning`,
+    );
+  }
+
+  const parsed = response.parsed_output;
+  if (parsed === null || parsed === undefined) {
+    throw new Error('the model response could not be parsed against the rewrite schema');
+  }
+
+  return parsed.terms.join(' ');
+}
+
 function defaultCall(): CallModel {
   const client = new Anthropic();
 
   return async (prompt) => {
     const response = await client.messages.parse({
       model: REWRITE_MODEL,
-      // Chosen, not measured: the answer is a short list of terms.
-      max_tokens: 2048,
+      max_tokens: MAX_TOKENS,
       messages: [{ role: 'user', content: prompt }],
       output_config: { format: zodOutputFormat(RewriteSchema) },
     });
 
-    if (response.stop_reason === 'refusal') {
-      // A rewrite lost in silence would be a missing data point and bias the measurement downwards.
-      throw new Error(
-        `the model refused the rewrite (category: ${response.stop_details?.category ?? 'unknown'})`,
-      );
-    }
-
-    const parsed = response.parsed_output;
-    if (parsed === null || parsed === undefined) {
-      throw new Error('the model response could not be parsed against the rewrite schema');
-    }
-
-    return parsed.terms.join(' ');
+    return termsFromResponse(response);
   };
 }
 

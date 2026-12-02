@@ -16,7 +16,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm build && pnpm test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.68.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@node-rs/argon2": "^2.0.2",
     "better-sqlite3": "^11.7.0",
     "fastify": "^5.2.0",

@@ -12,7 +12,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "sourceMap": true,
-    "declaration": false
+    "declaration": false,
+    "paths": { "natural": ["./bench/src/natural.d.ts"] }
   },
   "include": ["src/**/*.ts", "bench/**/*.ts","tests/**/*.ts", "vitest.config.ts", "scripts/**/*.ts"]
 }

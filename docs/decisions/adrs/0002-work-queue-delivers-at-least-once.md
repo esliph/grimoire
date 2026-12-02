@@ -45,4 +45,4 @@ attempt.
 ## Confirmation
 
 `tests/integration/queue/loop.test.ts` and
-`tests/integration/queue/process-crash.test.ts` — result: pending.
+`tests/integration/queue/process-crash.test.ts` — result: passing (6 and 2 tests, 2026-12-02).

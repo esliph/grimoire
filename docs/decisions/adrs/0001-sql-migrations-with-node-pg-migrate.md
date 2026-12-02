@@ -43,4 +43,4 @@ serves the sources and the compiled output. The applied set is recorded in the
 
 ## Confirmation
 
-`tests/integration/migrations.test.ts` — result: pending.
+`tests/integration/migrations.test.ts` — result: passing (3 tests, 2026-12-02).

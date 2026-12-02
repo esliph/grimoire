@@ -43,7 +43,7 @@ describe('rewriter', () => {
   });
 
   it('keeps one rewrite per repetition', async () => {
-    const call = vi.fn(async (_prompt: string) => 'rewritten terms');
+    const call = vi.fn<(prompt: string) => Promise<string>>(async () => 'rewritten terms');
     const rewriter = createRewriter({ cachePath: tempPath(), callModel: call });
     await rewriter.rewrite(question, glossary, 0);
 
@@ -55,7 +55,7 @@ describe('rewriter', () => {
   it('misses the cache when the question text changes', async () => {
     const cachePath = tempPath();
     await createRewriter({ cachePath, callModel: async () => 'old terms' }).rewrite(question, glossary, 0);
-    const call = vi.fn(async (_prompt: string) => 'new terms');
+    const call = vi.fn<(prompt: string) => Promise<string>>(async () => 'new terms');
     const rewriter = createRewriter({ cachePath, callModel: call });
 
     const rewritten = await rewriter.rewrite({ ...question, text: 'how do I cancel an invoice' }, glossary, 0);
@@ -65,7 +65,7 @@ describe('rewriter', () => {
   });
 
   it('includes the glossary in the prompt when it is present', async () => {
-    const call = vi.fn(async (_prompt: string) => 'x');
+    const call = vi.fn<(prompt: string) => Promise<string>>(async () => 'x');
     const rewriter = createRewriter({ cachePath: tempPath(), callModel: call });
 
     await rewriter.rewrite(question, glossary, 0);
@@ -74,7 +74,7 @@ describe('rewriter', () => {
   });
 
   it('does not include a glossary in the prompt when it is absent', async () => {
-    const call = vi.fn(async (_prompt: string) => 'x');
+    const call = vi.fn<(prompt: string) => Promise<string>>(async () => 'x');
     const rewriter = createRewriter({ cachePath: tempPath(), callModel: call });
 
     await rewriter.rewrite(question, null, 0);

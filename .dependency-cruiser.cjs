@@ -51,6 +51,13 @@ module.exports = {
       to: { dependencyTypes: ['core'], path: '^(node:)?(http|https|http2|net)$' },
     },
     {
+      name: 'credential-code-no-store',
+      comment: 'CON-0002: the credential command and the verifier module never reach the operational store.',
+      severity: 'error',
+      from: { path: '^src/(cli/generate-credential|credentials/)' },
+      to: { path: '^src/db/', reachable: true },
+    },
+    {
       name: 'no-circular-dependency',
       severity: 'error',
       from: {},

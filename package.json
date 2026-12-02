@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "generate-credential": "node dist/src/cli/main-generate-credential.js",
     "verify": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm build && pnpm test"
   },
   "dependencies": {

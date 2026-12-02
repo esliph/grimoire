@@ -77,4 +77,14 @@ describe('architectural boundaries', () => {
 
     await expect(runLint(path)).rejects.toMatchObject(failsWithRule('no-restricted-globals'));
   });
+
+  it('fails the credential code depending on the operational store (CON-0002)', async () => {
+    plantViolation(
+      join('src', 'credentials'),
+      'store',
+      "import { createDb } from '../db/postgres/connection.js';\nexport const use = createDb;\n",
+    );
+
+    await expect(runBoundaries()).rejects.toMatchObject(failsWithRule('credential-code-no-store'));
+  });
 });

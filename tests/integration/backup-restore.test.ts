@@ -50,7 +50,7 @@ describe('backup and restore (FR-0007)', () => {
     expect(items.find((i) => i.type === 'validate')?.payload).toEqual({ files: ['a.md'] });
   });
 
-  it('applies pending migrations over the restored store with the migrate role (FR-0004)', async () => {
+  it('runs the migrate role over the restored store and reports the migrations applied (FR-0004)', async () => {
     const target = await emptyTarget();
     await backUpAndRestore(source, target, join(dir, 'migrate.dump'));
 

@@ -15,6 +15,16 @@ function missingDatabaseUrl(url: string): string {
   return missing.toString();
 }
 
+async function lockHolders(ephemeral: EphemeralDb): Promise<{ pid: number }[]> {
+  // pg_locks spans every database of the server; other test files hold the same key in theirs.
+  const { rows } = await sql<{ pid: number }>`
+    SELECT pid FROM pg_locks
+    WHERE locktype = 'advisory' AND objid = ${WORKER_LOCK_KEY} AND granted
+      AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+  `.execute(ephemeral.db);
+  return rows;
+}
+
 describe('work loop', () => {
   let ephemeral: EphemeralDb;
 
@@ -94,8 +104,7 @@ describe('work loop', () => {
       intervalMs: 20,
     });
 
-    // Let the first one acquire exclusivity before bringing the second one up.
-    await new Promise((r) => setTimeout(r, 200));
+    await waitFor(async () => (await lockHolders(ephemeral)).length === 1);
 
     const secondDb = createDb(ephemeral.url);
     const second = startWorkLoop({
@@ -128,11 +137,9 @@ describe('work loop', () => {
       intervalMs: 20,
       onStoreError: (error) => errors.push(error),
     });
-    const lockHolder = async () =>
-      sql<{ pid: number }>`SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND objid = ${WORKER_LOCK_KEY} AND granted`.execute(ephemeral.db);
-    await waitFor(async () => (await lockHolder()).rows.length === 1);
+    await waitFor(async () => (await lockHolders(ephemeral)).length === 1);
 
-    const [{ pid }] = (await lockHolder()).rows as [{ pid: number }];
+    const [{ pid }] = (await lockHolders(ephemeral)) as [{ pid: number }];
     await sql`SELECT pg_terminate_backend(${pid})`.execute(ephemeral.db);
     await enqueue(ephemeral.db, { type: 'record' });
     await waitFor(async () => (await list(ephemeral.db, { states: ['completed'] })).length === 1);

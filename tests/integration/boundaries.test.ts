@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 const run = promisify(execFile);
 const runBoundaries = () => run('pnpm', ['boundaries'], { cwd: process.cwd() });
@@ -22,6 +22,16 @@ function plantViolation(directory: string, name: string, content: string): strin
 function failsWithRule(rule: string) {
   return { code: expect.any(Number), stdout: expect.stringContaining(rule) };
 }
+
+beforeAll(() => {
+  const leftovers = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((path) =>
+    basename(path).startsWith('__violation-'),
+  );
+
+  for (const path of leftovers) {
+    rmSync(join('src', path), { force: true });
+  }
+});
 
 afterEach(() => {
   for (const path of planted.splice(0)) {

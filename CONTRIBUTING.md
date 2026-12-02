@@ -36,3 +36,18 @@ The index is in `AGENTS.md`, and the canon artifacts are maintained by the
 A line is probably missing from one of these documents. The fix is to
 add it — in the agent contract if it is orientation or index, in the
 owning artifact if it is a rule.
+
+## Commands
+
+The only dependency required on your machine is Docker. Do not install Node.js,
+pnpm or PostgreSQL locally.
+
+| What | Command |
+| --- | --- |
+| Install dependencies on a fresh checkout | `docker compose run --rm app pnpm install --frozen-lockfile` |
+| Add or change a dependency; commit `pnpm-lock.yaml` with `package.json` | `docker compose run --rm app pnpm install` |
+| Verify everything (the `verify` script of `package.json`) | `docker compose run --rm app pnpm verify` |
+| Tear down and clean | `docker compose down -v` |
+
+Continuous integration runs the first and the third line, from
+`.github/workflows/verify.yml`.

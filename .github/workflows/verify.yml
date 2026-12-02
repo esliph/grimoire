@@ -1,0 +1,15 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm app pnpm install --frozen-lockfile
+      - run: docker compose run --rm app pnpm verify
+      - if: always()
+        run: docker compose down -v

@@ -1,0 +1,35 @@
+name: grimoire
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: grimoire
+      POSTGRES_PASSWORD: grimoire
+      POSTGRES_DB: grimoire
+    # Data in memory: the instance is ephemeral by construction (FR-0005).
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U grimoire -d grimoire']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      target: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GRIMOIRE_POSTGRES_URL: postgres://grimoire:grimoire@postgres:5432/grimoire
+      GRIMOIRE_ROLES: all
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    working_dir: /app
+
+volumes:
+  node_modules:

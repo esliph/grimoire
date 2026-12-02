@@ -175,3 +175,17 @@ integration, not kept by discipline.
 - Status: active
 
 No secret is embedded in the code, and the dependencies have permissive licences.
+
+### CON-0008 — The system is configured only through `GRIMOIRE_`-prefixed environment variables
+
+- Reason: CON-0004 — hosting modes vary only by configuration
+- Verified by: review
+- Status: draft
+
+Each variable a role reads from its environment is listed here, one row per
+variable. Variables read only by tests, the bench or the reference client stay
+out.
+
+| Variable | Read by | Required | Default |
+| --- | --- | --- | --- |
+| `GRIMOIRE_ROLES` | every process | yes | none — `all` or a comma-separated list of `admin`, `worker`, `query`, `migrate` |

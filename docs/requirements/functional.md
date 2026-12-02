@@ -146,18 +146,19 @@ the four side by side, not only the best one.
 - Out of scope: a precision threshold — it is measured and reported, with no gate
 
 The result of the measurement is recorded as an explicit decision, with date and numbers.
-**The gate is recall@5 ≥ 85%, on the mean across questions, in the best of the four
-configurations.** Below that, the read path is not started as
-specified. At 85% or above, the record states which configuration won, and the
-winning tuning is the starting point of the default production tuning.
+**The reference value is recall@5 ≥ 85%, on the mean across questions, in the best of the
+four configurations.** The measurement is not a prerequisite of the read path: it blocks
+nothing, and the read path starts with initial tuning values declared as not measured
+(ADR 0003). Below the reference value, an open decision is registered, with the numbers.
+At 85% or above, the record states which configuration won, and the winning tuning
+replaces the initial values of the default production tuning.
 
 Precision enters the record so that a future degradation can be detected by
 comparison, not as a pass condition: an irrelevant result among the
 first five costs a few tokens, whereas a missing correct document costs
 the whole answer.
 
-The record is an artifact, not a conversation. Without it, the read path does not
-have its prerequisite satisfied.
+The record is an artifact, not a conversation.
 
 ### FR-0043 — Execution vehicle of the spike
 

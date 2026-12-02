@@ -2819,6 +2819,8 @@ FR-0010, CS-012."
 
 Covers FR-0011, CS-011 and CS-013. **It cannot be run without the real corpus and the real question set** — a gate recorded with synthetic data satisfies none of the three criteria.
 
+**Status (2026-12-02):** this task no longer blocks Slice 1. FR-0011, as amended, and ADR 0003 make the measurement informational, run when the person decides (OD-0016, TD-0001). The ADR written in Step 4 is then the record of that later run, not a prerequisite.
+
 **Files:**
 - Create: `docs/decisions/adrs/NNNN-slice-0-5-retrieval-gate.md` — the gate as an ADR; `NNNN` is the next free ADR number (`0002` after Slice 0's ADR)
 - Create: `docs/decisions/adrs/NNNN-slice-0-5-retrieval-gate/report.md` (versioned copy of the aggregate report, annexed to the ADR)

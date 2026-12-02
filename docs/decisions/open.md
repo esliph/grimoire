@@ -197,3 +197,30 @@ Plans cited below live in `docs/superpowers/plans/`: Slice 0 is
 - Options known so far: (a) interim the plans implement: full rebuild; the Task 26 attachment
   only records the numbers and cites OD-0015; (b) incremental rebuild.
 - Affects: FR-0042, NFR-0002; Slice 1 Task 26.
+
+### OD-0016 — May the retrieval gate run on a real third-party corpus while the product has no documentation of its own?
+
+- Status: open
+- Context: FR-0009 requires "a real corpus of 100 to 300 documents" and questions written by
+  someone who serves users; Slice 0.5 Task 7 stops without that data and forbids a synthetic
+  corpus. The product has no documentation yet, so the corpus, the questions and the judgments
+  (OD-0001) do not exist and FR-0011's gate cannot be recorded. FR-0009 does not say the
+  documents must be the product's own; whether a third party's real documentation measures
+  what the gate is for was never decided.
+- Options known so far: (a) wait until the product has documentation: Slice 1 does not start
+  and the schedule slips, which the spec accepts; (b) run on a real third-party corpus in
+  Portuguese, with questions and complete judgments made by people who serve its users: the
+  result says how the design behaves on that corpus, not on the product's, and the gate ADR
+  states that limit; BR-TaxQA-R (CC BY-4.0) is the closest known candidate, but its questions
+  were written by the corpus's publisher, with the law open, so the record's
+  `consulted_documentation` cannot be `false`, and cutting it to 100–300 documents with
+  random distractors makes the search easier than a production corpus; (c) amend FR-0009 or
+  FR-0011, for instance deferring the gate until documentation exists and starting Slice 1
+  with the initial tuning values.
+- Not an option: a synthetic corpus, English-language data (the linguistic variable is
+  Portuguese-specific), or judgments limited to what some system already retrieved (they
+  understate the correct set, and recall@5 assumes it is complete).
+- Recommendation: (a), or (c) if the delay is costly; (b) only with access to a public real
+  documentation and to someone who answers its users' questions. The person decides.
+- Affects: FR-0009, FR-0011, FR-0043, OD-0001; Slice 0.5 Task 7; the start of Slice 1.
+- Closed by: ADR 0003 (proposed). The person chose (c) on 2026-12-02: the gate blocks nothing, no observable trigger, Slice 1 starts with the plan's initial values. The item moves to `resolved` when the ADR is accepted.

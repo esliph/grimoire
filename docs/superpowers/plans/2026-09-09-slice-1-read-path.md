@@ -14,8 +14,8 @@
 
 **Execution prerequisites:**
 1. [Slice 0](2026-09-09-slice-0-execution-foundation.md) complete.
-2. [Slice 0.5](2026-09-09-slice-0-5-retrieval-measurement.md) complete **with the gate met** — recall@5 ≥ 85% recorded in the gate's ADR, `docs/decisions/adrs/NNNN-slice-0-5-retrieval-gate.md`. If the gate was not met, this slice **does not start as specified** (FR-0011); the hybrid retrieval discussion comes first and the spec is revised.
-3. The parameters in that ADR's "Parameters carried over to Slice 1" table, which are the initial values for Tasks 7 and 8.
+2. [Slice 0.5](2026-09-09-slice-0-5-retrieval-measurement.md) Tasks 1 to 6 complete (the bench). Its Task 7, the gate, **does not block this slice**: FR-0011, as amended, and ADR 0003 make the measurement informational and unscheduled (TD-0001, OD-0016).
+3. The initial values for Tasks 7 and 8 are those written in this plan, declared "initial value, not measured" (ADR 0003). When the measurement is run later and records winning parameters, they replace these values.
 
 **Canon:** the norm lives in [`docs/requirements/`](../../requirements/) (`FR`, `NFR`, `CON`) and [`docs/CONSTITUTION.md`](../../CONSTITUTION.md) (`P1`–`P6`); the spec keeps the rationale and the `CS-xxx` criteria. When they diverge, the canon wins. Canon artifacts are written through the `kanon` skill. Index: [`AGENTS.md`](../../../AGENTS.md).
 
@@ -77,7 +77,7 @@ Three choices the spec leaves to the implementation and that every task assumes.
 | `src/validation/validator.ts` | Inbound gate: schema, uniqueness, identity immutability, references |
 | `src/validation/quarantine.ts` | Quarantine per identity + language pair, non-disruptive |
 | `src/artifact/format.ts` | The artifact's SQLite file schema and the types that cross it |
-| `src/artifact/tuning.ts` | Search tuning per language, with the winning parameters from Slice 0.5 |
+| `src/artifact/tuning.ts` | Search tuning per language, with initial values, not measured (ADR 0003) |
 | `src/artifact/search-index.ts` | Building and querying the FTS5 partitions |
 | `src/artifact/glossary.ts` | Taxonomy glossary derived from the published corpus |
 | `src/artifact/contract.ts` | Read operations contract, versioned as content |
@@ -3243,19 +3243,19 @@ Consequence: the per-profile restriction is applied **at build time** (which doc
   - `export function queryPartition(db: Database.Database, partition: string, tuning: LanguageTuning, request: PartitionFilters & { query: string; limit: number }): ResultRow[]`
   - `export function countPartition(db: Database.Database, partition: string, tuning: LanguageTuning, request: PartitionFilters & { query: string }): number` — how many documents match, with the same filters and no limit; it is what lets a response say how many results the limit left out
 
-- [ ] **Step 1: Replace the default values with the Slice 0.5 winners**
+- [ ] **Step 1: Mark the default values as initial, not measured**
 
-`DEFAULT_TUNING_PT_BR` in Step 4 carries concrete, working values. Before continuing, open the gate's ADR, `docs/decisions/adrs/NNNN-slice-0-5-retrieval-gate.md`, section "Parameters carried over to Slice 1", and replace the fields below with the values the ADR records where they differ. A parameter the ADR marks as fixed or not measured (for example the weights, the stop words or the synonyms) keeps the value used there with the comment "initial value, not measured"; it does not gain the authority of a measurement by being copied:
+`DEFAULT_TUNING_PT_BR` in Step 4 keeps the values written there. Each of the fields below carries the comment "initial value, not measured (ADR 0003)", so a copied value does not gain the authority of a measurement:
 
-| Field in `DEFAULT_TUNING_PT_BR` | Row in the ADR's table |
-| --- | --- |
-| `stripDiacritics` | Diacritic removal |
-| `stem` | Morphological stemming |
-| `synonyms` | Synonym dictionary |
-| `stopWords` | Stop word list |
-| `weights` | BM25 field weights |
+| Field in `DEFAULT_TUNING_PT_BR` |
+| --- |
+| `stripDiacritics` |
+| `stem` |
+| `synonyms` |
+| `stopWords` |
+| `weights` |
 
-If the record states that the glossary is **not** justified, stop and reassess FR-0021 before Task 8, following the alternative flow of Scenario 7.
+There is no measurement result to wait for. When the FR-0009 measurement is run later, its record replaces these values, and a record that says the glossary is not justified is handled as in Scenario 7, outside this slice.
 
 - [ ] **Step 2: Write the tuning test**
 
@@ -3428,7 +3428,7 @@ export const DEFAULT_TUNING_GENERIC: LanguageTuning = {
   recencyBoostDays: 365,
 };
 
-// `stripDiacritics`, `stem`, `stopWords` and `synonyms` carry the values of the Slice 0.5 gate ADR (Step 1);
+// `stripDiacritics`, `stem`, `stopWords` and `synonyms` carry initial values, not measured (ADR 0003, Step 1);
 // `weights`, `typeBoost` and `recencyBoostDays` are the initial values above, not measured.
 export const DEFAULT_TUNING_PT_BR: LanguageTuning = {
   language: 'pt-BR',

@@ -7,13 +7,14 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:test": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "bench": "tsc -p tsconfig.bench.json && node dist/bench/src/main.js",
     "boundaries": "depcruise src bench --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "generate-credential": "node dist/src/cli/main-generate-credential.js",
-    "verify": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm build && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm build && pnpm build:test && pnpm test"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",

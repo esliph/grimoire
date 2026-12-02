@@ -1,6 +1,6 @@
 import { aggregate, type QuestionMetric, type QuestionScore } from './metrics.js';
 import type { QuestionSet, ReferenceQuestion } from './questions.js';
-import type { ConfigurationName, ConfigurationResult, Measurement, RawQuestionResult } from './runner.js';
+import type { ConfigurationName, ConfigurationResult, Measurement, RawQuestionResult, RejectedQuery } from './runner.js';
 import {
   BOOTSTRAP_RESAMPLES,
   bootstrapMeanCi,
@@ -76,9 +76,12 @@ const GATE_TOLERANCE = 1e-9;
 
 const meetsGate = (recall: number): boolean => recall >= RECALL_5_GATE - GATE_TOLERANCE;
 
+const crossesGate = (interval: Interval): boolean =>
+  interval.low <= RECALL_5_GATE + GATE_TOLERANCE && interval.high >= RECALL_5_GATE - GATE_TOLERANCE;
+
 export function gateVerdict(point: number, interval: Interval): string {
   const met = meetsGate(point);
-  const crosses = interval.low < RECALL_5_GATE && interval.high > RECALL_5_GATE;
+  const crosses = crossesGate(interval);
   const verdict =
     `**Gate (recall@5 ≥ ${pct(RECALL_5_GATE)}):** ${met ? 'MET' : 'NOT MET'} — ` +
     `recall@5 is ${pct(point)}, 95% CI ${range(interval)}.`;
@@ -233,6 +236,20 @@ function bestOf(results: readonly ConfigurationResult[]): ConfigurationResult {
   );
 }
 
+function gateConsequence(met: boolean, crosses: boolean): string {
+  const prefix = crosses ? 'By the point criterion (FR-0011), ' : '';
+  const suffix = crosses ? '; the rule for the interval is OD-0003.' : '.';
+
+  if (met) {
+    return `${prefix}Slice 1 may start as specified${suffix} The winning tuning is the starting point of the default tuning.`;
+  }
+
+  return (
+    `${prefix}Slice 1 does **not** start as specified${suffix} ` +
+    'The hybrid retrieval discussion comes first, and the spec is revised. The read-operation contract does not change in that case.'
+  );
+}
+
 function gateSection(best: ConfigurationResult): string[] {
   const interval = bootstrapMeanCi(recall5(best.perQuestion), freshRandom());
   const met = meetsGate(best.aggregate.recall[5]);
@@ -243,9 +260,9 @@ function gateSection(best: ConfigurationResult): string[] {
     `**Best configuration:** ${best.name}`,
     gateVerdict(best.aggregate.recall[5], interval),
     '',
-    met
-      ? 'Slice 1 may start as specified. The winning tuning is the starting point of the default tuning.'
-      : 'Slice 1 does **not** start as specified. The hybrid retrieval discussion comes first, and the spec is revised. The read-operation contract does not change in that case.',
+    gateConsequence(met, crossesGate(interval)),
+    '',
+    'The interval of the best configuration is not corrected for choosing the maximum among four configurations (OD-0003).',
     '',
     'Precision is measured and reported above, but **has no threshold**: it goes',
     'into the record so that future degradation is detectable by comparison.',
@@ -277,6 +294,12 @@ function failuresSection(results: readonly ConfigurationResult[]): string[] {
   return lines;
 }
 
+function rejectedLabel(rejected: RejectedQuery): string {
+  const run = rejected.run === null ? 'no repetition' : `repetition ${rejected.run + 1}`;
+
+  return `${rejected.configuration}, ${run}, question ${rejected.questionId}`;
+}
+
 function rejectedSection(measurement: Measurement): string[] {
   const lines = ['## Queries rejected by FTS5', ''];
 
@@ -286,8 +309,7 @@ function rejectedSection(measurement: Measurement): string[] {
   }
 
   for (const rejected of measurement.rejectedQueries) {
-    const run = rejected.run === null ? 'no repetition' : `repetition ${rejected.run + 1}`;
-    lines.push(`- ${rejected.configuration}, ${run}, question ${rejected.questionId}`);
+    lines.push(`- ${rejectedLabel(rejected)}`);
   }
 
   lines.push('');
@@ -427,7 +449,7 @@ export function buildDetailReport(options: { measurement: Measurement; questionS
     ...(measurement.rejectedQueries.length === 0
       ? ['No query was rejected.']
       : measurement.rejectedQueries.map(
-          (rejected) => `- ${rejected.configuration}, question ${rejected.questionId}: ${rejected.reason}`,
+          (rejected) => `- ${rejectedLabel(rejected)}: ${rejected.reason}`,
         )),
   ];
 

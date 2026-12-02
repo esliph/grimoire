@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aggregate, meanAcrossRuns, type QuestionMetric } from '../../../bench/src/metrics.js';
 import type { QuestionSet } from '../../../bench/src/questions.js';
-import { buildReport, gateVerdict } from '../../../bench/src/report.js';
+import { buildDetailReport, buildReport, gateVerdict } from '../../../bench/src/report.js';
 import type { ConfigurationName, ConfigurationResult, Measurement, RejectedQuery } from '../../../bench/src/runner.js';
 
 const questionSet: QuestionSet = {
@@ -69,6 +69,12 @@ function reportOf(measurement: Measurement): string {
   });
 }
 
+const withBest = (best: ConfigurationResult): Measurement => {
+  const measurement = measurementOf(staircase);
+
+  return { ...measurement, configurations: [best, ...measurement.configurations.slice(1)] };
+};
+
 const staircase: Record<ConfigurationName, number> = {
   'glossary+linguistics': 0.95,
   glossary: 0.7,
@@ -99,6 +105,18 @@ describe('gateVerdict', () => {
     expect(verdict).toContain('OD-0003');
   });
 
+  it('cites OD-0003 when the upper bound is exactly 85% with the point below', () => {
+    const verdict = gateVerdict(0.8, { low: 0.7, high: 0.85 });
+
+    expect(verdict).toContain('OD-0003');
+  });
+
+  it('cites OD-0003 when the lower bound is exactly 85% with the point above', () => {
+    const verdict = gateVerdict(0.9, { low: 0.85, high: 0.95 });
+
+    expect(verdict).toContain('OD-0003');
+  });
+
   it('counts a mean that is 85% up to floating-point error as meeting the gate', () => {
     const verdict = gateVerdict(0.8499999999999999, { low: 0.8, high: 0.9 });
 
@@ -115,6 +133,37 @@ describe('buildReport', () => {
     const text = reportOf({ ...measurement, configurations: [nearlyExact, ...others] });
 
     expect(text).toContain('Slice 1 may start as specified');
+  });
+
+  it('makes the start of Slice 1 conditional on the point criterion when the CI crosses 85%', () => {
+    const text = reportOf(withBest(configuration('glossary+linguistics', [[0.8, 1]])));
+
+    expect(text).toContain(
+      'By the point criterion (FR-0011), Slice 1 may start as specified; the rule for the interval is OD-0003',
+    );
+  });
+
+  it('states plainly that Slice 1 may start when the whole CI is above 85%', () => {
+    const text = reportOf(measurementOf(staircase));
+
+    expect(text).toContain('Slice 1 may start as specified.');
+    expect(text).not.toContain('point criterion');
+  });
+
+  it('makes the halt of Slice 1 conditional on the point criterion when the CI crosses 85%', () => {
+    const text = reportOf(withBest(configuration('glossary+linguistics', [[0.6, 1]])));
+
+    expect(text).toContain(
+      'By the point criterion (FR-0011), Slice 1 does **not** start as specified; the rule for the interval is OD-0003',
+    );
+  });
+
+  it('states that the CI of the best configuration is not corrected for choosing the maximum of four', () => {
+    const text = reportOf(measurementOf(staircase));
+
+    expect(text).toContain(
+      'The interval of the best configuration is not corrected for choosing the maximum among four configurations (OD-0003).',
+    );
   });
 
   it('keeps Slice 1 from starting when the best recall@5 is below 85%', () => {
@@ -166,5 +215,20 @@ describe('buildReport', () => {
 
     expect(text).toContain('- glossary, repetition 2, question q2');
     expect(text).not.toContain('secret-expression');
+  });
+});
+
+describe('buildDetailReport', () => {
+  it('shows the repetition of each rejected query', () => {
+    const rejected: RejectedQuery = {
+      configuration: 'glossary',
+      run: 1,
+      questionId: 'q2',
+      reason: 'fts5: syntax error',
+    };
+
+    const text = buildDetailReport({ measurement: measurementOf(staircase, [rejected]), questionSet });
+
+    expect(text).toContain('- glossary, repetition 2, question q2: fts5: syntax error');
   });
 });

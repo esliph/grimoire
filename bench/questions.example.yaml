@@ -1,0 +1,17 @@
+# Copy to bench/questions.yaml and fill it in.
+#
+# Written by someone who serves users, without consulting the documentation
+# (FR-0009). It holds no correct documents: those are judged afterwards, in
+# bench/judgments.yaml, against this file once frozen (OD-0001).
+
+authorship:
+  written_by: Name of whoever wrote it
+  role: Support analyst
+  date: '2026-09-20'
+  consulted_documentation: false
+
+questions:
+  - id: p001
+    text: como faço pra cancelar uma nota que emiti errado
+  - id: p002
+    text: o cliente não recebeu o comprovante, o que eu falo pra ele

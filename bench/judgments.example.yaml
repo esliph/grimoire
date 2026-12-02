@@ -1,0 +1,18 @@
+# Copy to bench/judgments.yaml and fill it in, after bench/questions.yaml is frozen.
+#
+# Filled by someone who knows the documentation. questions_sha256 is the output
+# of `sha256sum bench/questions.yaml` on the frozen file; the bench refuses
+# judgments recorded against another version of the questions (OD-0001).
+
+judgments:
+  judged_by: Name of whoever judged
+  role: Documentation author
+  date: '2026-09-22'
+  questions_sha256: <sha256 of the frozen bench/questions.yaml>
+
+correct_documents:
+  p001:
+    - cancelamento-de-nota
+  p002:
+    - emissao-de-nota
+    - reenvio-de-comprovante

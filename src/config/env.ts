@@ -42,6 +42,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
           'That role has no access to the encryption master key (CON-0001); remove the variable.',
       );
     }
+
+    const libpqVariable = Object.keys(env).find((name) => name.startsWith('PG') && env[name] !== '' && env[name] !== undefined);
+    if (libpqVariable !== undefined) {
+      throw new Error(
+        `${libpqVariable} is present in a process that takes on only the query role. ` +
+          'The PostgreSQL client variables are a store credential, and that role has none (CON-0001); remove the variable.',
+      );
+    }
   }
 
   const postgresUrl = usesStore ? (env.GRIMOIRE_POSTGRES_URL ?? '') : null;

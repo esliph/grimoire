@@ -179,7 +179,7 @@ No secret is embedded in the code, and the dependencies have permissive licences
 ### CON-0008 — The system is configured only through `GRIMOIRE_`-prefixed environment variables
 
 - Reason: CON-0004 — hosting modes vary only by configuration
-- Verified by: review
+- Verified by: `tests/unit/config/env.test.ts` (refusals in the isolated `query` role); review for the rest
 - Status: draft
 
 Each variable a role reads from its environment is listed here, one row per
@@ -193,3 +193,7 @@ out.
 | `GRIMOIRE_ADMIN_PORT` | `admin` | no | `3000` |
 | `GRIMOIRE_QUERY_PORT` | `query` | no | `3001` |
 | `GRIMOIRE_MASTER_KEY` | — in this slice; refused at startup in a process that takes on only `query` (`CON-0001`) | no | none |
+
+Any `PG`-prefixed variable (`PGPASSWORD`, `PGHOST` and the other libpq client variables)
+is refused at startup in a process that takes on only `query`: it would be a store
+credential outside the `GRIMOIRE_` set (`CON-0001`).

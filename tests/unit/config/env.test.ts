@@ -31,6 +31,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ GRIMOIRE_ROLES: 'query', GRIMOIRE_MASTER_KEY: 'x' })).toThrow(/GRIMOIRE_MASTER_KEY/);
   });
 
+  it.each(['PGPASSWORD', 'PGHOST', 'PGUSER', 'PGDATABASE'])(
+    'rejects the libpq variable %s in the isolated query role (CON-0001)',
+    (name) => {
+      expect(() => loadConfig({ GRIMOIRE_ROLES: 'query', [name]: 'x' })).toThrow(new RegExp(name));
+    },
+  );
+
+  it('accepts the libpq variables in a role that uses the store', () => {
+    expect(() => loadConfig({ ...base, PGPASSWORD: 'x' })).not.toThrow();
+  });
+
   it('uses the default admin port', () => {
     const config = loadConfig(base);
 

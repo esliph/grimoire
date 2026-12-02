@@ -9,7 +9,7 @@ export type Linguistics = {
   stopWords: ReadonlySet<string>;
 };
 
-// Initial list, not measured: the bundle switches it on and off, its content is never varied.
+// Initial list, not measured; calibrate in Slice 1, on a question set other than this measurement's. The bundle switches it on and off, its content is never varied.
 const PT_STOP_WORDS = new Set([
   'a', 'ao', 'aos', 'as', 'com', 'como', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'faco',
   'faço', 'para', 'pra', 'no', 'na', 'nos', 'nas', 'o', 'os', 'por', 'que', 'se', 'um', 'uma',

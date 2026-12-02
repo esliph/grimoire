@@ -47,7 +47,7 @@ docker compose run --rm \
   -e ANTHROPIC_API_KEY \
   -e GRIMOIRE_BENCH_DOMAIN="<one line describing the product's domain>" \
   -e GRIMOIRE_BENCH_COMMIT="$(git rev-parse HEAD)"   -e GRIMOIRE_BENCH_TREE_CLEAN="$([ -z "$(git status --porcelain)" ] && echo yes || echo no)" \
-  app sh -c "pnpm build && pnpm bench"
+  app sh -c "pnpm bench"
 ~~~
 
 The run refuses to start unless `GRIMOIRE_BENCH_COMMIT` is a commit hash and
@@ -59,7 +59,7 @@ the glossary and rerun on the same questions.
 ## Result
 
 - `bench/output/report.md`: aggregates, intervals, question IDs and input
-  digests. It can be versioned.
+  digests. `bench/output/` is not versioned: the gate step copies `report.md` next to the gate's ADR in `docs/decisions/adrs/` as its annex.
 - `bench/output/report-detail.md`: question text, expected and retrieved
   documents. It stays out of version control.
 - `bench/output/rewrites.json`: the rewrite cache. The report's digest covers only

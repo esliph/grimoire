@@ -11,7 +11,7 @@ export type BenchIndex = {
 
 export class QueryRejected extends Error {}
 
-// Initial values, not measured; held fixed across the four configurations (FR-0010).
+// Initial values, not measured; calibrate in Slice 1, on a question set other than this measurement's. Held fixed across the four configurations (FR-0010).
 // One weight per declared column, in declaration order: FTS5 requires one even for the UNINDEXED `identity`.
 const BM25_WEIGHTS = [0.0, 8.0, 4.0, 6.0, 6.0, 1.0, 0.6] as const;
 

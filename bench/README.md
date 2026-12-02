@@ -7,7 +7,7 @@ It is disposable and imports nothing from `src/`.
 ## Prerequisites
 
 - An `ANTHROPIC_API_KEY`. A run makes 2 × 3 × (number of questions) rewrite
-  calls, plus one token count for the glossary.
+  calls, plus two token counts for the glossary.
 - A one-line description of the product's domain.
 
 ## 1. Put the corpus in place
@@ -46,12 +46,14 @@ on one of them, or the corpus does not load.
 docker compose run --rm \
   -e ANTHROPIC_API_KEY \
   -e GRIMOIRE_BENCH_DOMAIN="<one line describing the product's domain>" \
-  -e GRIMOIRE_BENCH_COMMIT="$(git rev-parse HEAD)"   -e GRIMOIRE_BENCH_TREE_CLEAN="$([ -z "$(git status --porcelain)" ] && echo yes || echo no)" \
+  -e GRIMOIRE_BENCH_COMMIT="$(git rev-parse HEAD)" \
+  -e GRIMOIRE_BENCH_TREE_CLEAN="$([ -z "$(git status --porcelain)" ] && echo yes || echo no)" \
   app sh -c "pnpm bench"
 ~~~
 
 The run refuses to start unless `GRIMOIRE_BENCH_COMMIT` is a commit hash and
-`GRIMOIRE_BENCH_TREE_CLEAN` is `yes`, so the commit in the report is the code that ran.
+`GRIMOIRE_BENCH_TREE_CLEAN` is `yes`, so the commit in the report is the code
+that ran.
 
 Run it once on a question set. Do not change weights, stop words, the prompt or
 the glossary and rerun on the same questions.
@@ -59,7 +61,8 @@ the glossary and rerun on the same questions.
 ## Result
 
 - `bench/output/report.md`: aggregates, intervals, question IDs and input
-  digests. `bench/output/` is not versioned: the gate step copies `report.md` next to the gate's ADR in `docs/decisions/adrs/` as its annex.
+  digests. `bench/output/` is not versioned: the gate step copies `report.md`
+  next to the gate's ADR in `docs/decisions/adrs/` as its annex.
 - `bench/output/report-detail.md`: question text, expected and retrieved
   documents. It stays out of version control.
 - `bench/output/rewrites.json`: the rewrite cache. The report's digest covers only

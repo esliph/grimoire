@@ -3,8 +3,7 @@
     "kanon@esliph": true,
     "engineering@esliph": true,
     "documentation@esliph": true,
-    "skill-design@esliph": true,
-    "crafting-effective-readmes@joshthomas-agent-skills": true
+    "skill-design@esliph": true
   },
   "extraKnownMarketplaces": {
     "esliph": {
@@ -13,12 +12,6 @@
         "repo": "esliph/agent-plugins"
       },
       "autoUpdate": true
-    },
-    "joshthomas-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "joshuadavidthomas/agent-skills"
-      }
     }
   }
 }

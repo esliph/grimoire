@@ -1,18 +1,19 @@
 # Run Grimoire locally
 
-In this tutorial you build Grimoire from a fresh checkout, apply its schema to
-a PostgreSQL store, and bring up every role in one process. At the end you
-will have the admin and query roles answering on your machine and a worker
-waiting for work.
+In this tutorial we build Grimoire from a fresh checkout, apply its schema to a
+PostgreSQL store and start every role in one process. At the end, the admin and
+query roles answer on our machine and a worker is waiting for work.
 
-It takes about ten minutes, most of it downloading images and dependencies.
-You need no Node.js, pnpm or PostgreSQL on your machine.
+It takes about ten minutes, most of it spent downloading images and
+dependencies. Node.js, pnpm and PostgreSQL are not needed on the machine.
 
-## Before you start
+## Before we start
 
-- Docker with Compose v2 (`docker compose version` prints a version).
-- git.
-- Ports 3000 and 3001 free.
+We need:
+
+- Docker with Compose v2: `docker compose version` prints a version;
+- git;
+- ports 3000 and 3001 free.
 
 ## 1. Get the code
 
@@ -27,12 +28,12 @@ cd grimoire
 docker compose run --rm app pnpm install --frozen-lockfile
 ```
 
-The first run builds the `app` image and starts a `postgres` container next to
-it. When it finishes, pnpm lists the packages it added and prints `Done`. The
-dependencies live in a Docker volume, not in your checkout.
+The first time, Compose builds the `app` image and starts a `postgres`
+container next to it, which takes a few minutes. The command ends with pnpm
+listing the packages it added and printing `Done`.
 
-Every `pnpm` command may start with `! Corepack is about to download … pnpm`:
-the container fetches the pinned pnpm version. You can ignore it.
+The first line may say `! Corepack is about to download … pnpm`. Every `pnpm`
+command in a new container prints it, and we can ignore it.
 
 ## 3. Build
 
@@ -40,8 +41,10 @@ the container fetches the pinned pnpm version. You can ignore it.
 docker compose run --rm app pnpm build
 ```
 
-The compiled code appears in `dist/src/` in your checkout. `dist/src/main.js` is
-the single entry point every role starts from.
+pnpm prints the command it runs, `tsc -p tsconfig.build.json`, and nothing
+more when the build succeeds. Notice the new `dist/src/` directory
+in the checkout: `dist/src/main.js` is the entry point that every role starts
+from.
 
 ## 4. Apply the schema
 
@@ -50,31 +53,33 @@ docker compose run --rm -e GRIMOIRE_ROLES=migrate app node dist/src/main.js
 ```
 
 The process lists the migration it runs, `1757376000000_create-work-queue`,
-prints `migrations applied` and exits. `migrate` is the one role
-that runs and exits; the others stay up.
+prints `migrations applied` and exits. Of the four roles, `migrate` is the only
+one that runs once and exits.
 
-Check what it recorded:
+Let's check what the store recorded:
 
 ```bash
 docker compose exec postgres psql -U grimoire -c "SELECT name FROM pgmigrations"
 ```
 
-You see one row, `1757376000000_create-work-queue`: the migration that created
-the work queue table.
+The output has one row, `1757376000000_create-work-queue`: the migration that
+created the work queue table.
 
-## 5. Bring up every role
+## 5. Start every role
 
 ```bash
 docker compose run --rm -p 3000:3000 -p 3001:3001 app node dist/src/main.js
 ```
 
-This time the process does not exit. The `app` service sets
-`GRIMOIRE_ROLES=all`, so the process takes on the four roles: it checks the
-migrations again (`No migrations to run!`), then starts the admin server on
-port 3000, the query server on port 3001 and the worker. The log shows
-`Server listening` lines for both ports.
+This time the process keeps running. We did not set `GRIMOIRE_ROLES`, so it
+takes the value the `app` service sets in `compose.yaml`, `all`. The log
+starts with `No migrations to run!` and `migrations applied`: the `migrate`
+role runs again and finds nothing new. Then come four JSON lines with
+`Server listening at`, two per port, because each server listens on every
+address of the container: port 3000 is `admin`, port 3001 is `query`. The
+worker prints nothing while the queue is empty.
 
-## 6. Talk to the roles
+## 6. Call the roles
 
 In a second terminal:
 
@@ -84,30 +89,33 @@ curl http://localhost:3001/health
 ```
 
 The first answers `{"role":"admin","status":"ok"}` and the second
-`{"role":"query","status":"ok"}`. Each request also appears in the log of the
+`{"role":"query","status":"ok"}`. Each request also shows up in the log in the
 first terminal.
 
-## 7. Stop and clean up
+## 7. Stop
 
-Press `Ctrl+C` in the first terminal. The process stops its roles in reverse
-order and exits. Then remove the containers and volumes:
+Press `Ctrl+C` in the first terminal. The roles stop in reverse order and the
+process exits. Then remove the containers:
 
 ```bash
-docker compose down -v
+docker compose down
 ```
 
-The Compose store keeps its data in memory, so it is gone too. That is a
-choice for development only: in a real installation the store is an ordinary
-PostgreSQL on disk, which is what makes the work queue survive restarts.
+The Compose store keeps its data in memory, so the store is now empty. The
+installed dependencies and the build stay, ready for the
+[next tutorial](follow-a-work-item.md).
 
-## What you did
+## What we did
 
-You ran the same artifact twice with different configuration: once as
-`migrate` alone, once as every role. That is how Grimoire is deployed — one
-build, with the roles chosen by `GRIMOIRE_ROLES` when the process starts.
+We ran the same build twice with different configuration: once as `migrate`
+alone, once as all four roles. Grimoire is always deployed this way: one build,
+and `GRIMOIRE_ROLES` picks the roles when the process starts.
 
 ## Next
 
-- [Run the roles as separate processes](../how-to/run-distributed-topology.md)
-- [What each role does and why the query role is isolated](../explanation/architecture.md)
-- [Every variable and its default](../reference/configuration.md)
+- [Follow a work item through the queue](follow-a-work-item.md), the next
+  tutorial.
+- [About the architecture](../explanation/architecture.md): what each role is
+  for.
+- [Configuration](../reference/configuration.md): each role and when the
+  process refuses to start.

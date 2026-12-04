@@ -2,20 +2,20 @@
 
 Grimoire is a self-hostable platform that takes a product's domain
 documentation from the git repository where it is written and serves it to the
-product's AI agent: versioned, validated, searchable, and traceable to the
-revision that produced each answer.
+product's AI agent. Each answer is versioned, validated, searchable and
+traceable to the revision that produced it.
 
-> **Status: early development.** What runs today is the execution foundation —
-> one artifact that takes on four roles, an operational store with migrations
-> and a durable work queue — and a one-off bench that measures retrieval on a
-> real corpus. The read path, which lets an agent search and read the
-> documentation, is designed but not built yet. See
+> **Status: early development.** What runs today is the execution foundation:
+> one artifact that takes on four roles, a PostgreSQL store with migrations, and
+> a durable work queue. There is also a bench that measures retrieval on a
+> corpus. The read path, which lets an agent search and read the documentation,
+> is designed but not built yet, so no agent can use Grimoire yet. See
 > [Status and roadmap](docs/explanation/status-and-roadmap.md).
 
 ## Quick start
 
-Your machine needs only git and Docker with Compose v2: Node.js, pnpm and
-PostgreSQL run inside containers.
+You need git and Docker with Compose v2. Node.js, pnpm and PostgreSQL run
+inside containers.
 
 ```bash
 git clone https://github.com/esliph/grimoire.git
@@ -32,26 +32,25 @@ curl http://localhost:3000/health   # {"role":"admin","status":"ok"}
 curl http://localhost:3001/health   # {"role":"query","status":"ok"}
 ```
 
-Stop it with `Ctrl+C`, and remove the containers with `docker compose down -v`.
-The [first-run tutorial](docs/tutorials/first-run.md) walks through the same
-steps and explains what each one shows.
+Press `Ctrl+C` to stop, then run `docker compose down` to remove the containers.
+The [first tutorial](docs/tutorials/first-run.md) takes the same path one step
+at a time.
 
 ## Documentation
 
-| You want to… | Start here |
+| You want to… | Read |
 | --- | --- |
-| Run Grimoire for the first time | [Tutorial: run Grimoire locally](docs/tutorials/first-run.md) |
-| Run the roles as separate processes | [How to run the distributed topology](docs/how-to/run-distributed-topology.md) |
-| Back up and restore an instance | [How to back up and restore](docs/how-to/back-up-and-restore.md) |
+| Try Grimoire for the first time | [Tutorial: run Grimoire locally](docs/tutorials/first-run.md) |
+| Deploy it on your own PostgreSQL | [How to deploy with your own PostgreSQL](docs/how-to/deploy-with-your-own-postgresql.md) |
 | Look up a variable, command or endpoint | [Reference](docs/README.md#reference) |
-| Understand how it is built | [Architecture](docs/explanation/architecture.md) |
-| Know what the system must do, and why | [How the documentation is organized](docs/explanation/how-the-documentation-is-organized.md) |
-| Contribute | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Understand how it is built, and why | [Architecture](docs/explanation/architecture.md) |
+| Know what the system must do | [The canon](docs/explanation/how-the-documentation-is-organized.md) |
+| Change the code | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
-The full map is in [`docs/README.md`](docs/README.md).
+Every page is listed in [`docs/README.md`](docs/README.md).
 
 ## License
 
-The repository has no license yet. Whether the code will be open-sourced is
-still to be decided; [`CON-0007`](docs/requirements/non-functional.md) keeps
-that decision open.
+The repository has no license yet. Whether the code will be published under an
+open-source license is undecided; see
+[`CON-0007`](docs/requirements/non-functional.md).

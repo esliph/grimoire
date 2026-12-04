@@ -39,11 +39,12 @@ trigger, record it anyway and ask what it would be.
 | `src/roles/query/**` | `docs/requirements/functional.md`     | A new operation, a new parameter or a change to a query serving response alters what was required.         |
 | `src/publishing/**`  | `docs/requirements/rules.md`          | Pointer swap, rollback and retention are rules, not implementation.                                         |
 | `src/validation/**`  | `docs/requirements/rules.md`          | What quarantines a document and what lets it through is a rule with an ID, not the implementer's decision.  |
-| `src/db/**`          | `docs/decisions/adrs/`                | Data format and operational store migration are decisions that are costly to reverse.                       |
+| `src/db/**`, `migrations/**` | `docs/decisions/adrs/`, `docs/reference/operational-store.md` | Data format and operational store migration are decisions that are costly to reverse; the reference lists each table and column. |
+| `src/queue/**`       | `docs/reference/operational-store.md`, `docs/explanation/work-queue.md` | Item states, timings and the delivery contract are what an operator and a handler author rely on. |
 | `src/config/**`      | `docs/requirements/non-functional.md`, `docs/reference/configuration.md` | A role defined by configuration and a new `GRIMOIRE_` variable are operations requirements; the reference lists the roles and the startup refusals. |
-| `src/roles/**`, `src/bootstrap.ts` | `docs/reference/http-endpoints.md`, `docs/explanation/architecture.md` | An endpoint, a port or the start order is what an operator looks up.                 |
+| `src/roles/**`, `src/bootstrap.ts` | `docs/reference/http-endpoints.md`, `docs/reference/configuration.md` | An endpoint, a port or the start order is what an operator looks up.                 |
 | `compose.yaml`, `Dockerfile`, `package.json` scripts | `docs/reference/commands.md`, `docs/tutorials/`, `docs/how-to/` | Readers run the guides' commands as written.                                       |
-| `.dependency-cruiser.cjs` | `docs/explanation/architecture.md` | The architecture page lists each boundary rule.                                                             |
+| `.dependency-cruiser.cjs`, `eslint.config.js` | `docs/reference/boundary-rules.md` | The reference lists each boundary rule and the lint ban on `fetch`.                          |
 
 ## What to avoid
 

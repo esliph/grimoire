@@ -1,35 +1,35 @@
 # HTTP endpoints
 
-Each server role answers on its own port
-([Configuration](configuration.md#roles)). No endpoint requires
-authentication yet.
+Each server role listens on its own port
+([Configuration](configuration.md#roles)). No endpoint requires authentication
+yet. Each server writes one JSON log line per request to standard output.
 
-## `admin` — default port 3000
+## `admin`, default port 3000
 
 ### `GET /health`
 
-Responds `200` with:
+Responds `200`:
 
 ```json
 { "role": "admin", "status": "ok" }
 ```
 
-## `query` — default port 3001
+## `query`, default port 3001
 
 ### `GET /health`
 
-Responds `200` with:
+Responds `200`:
 
 ```json
 { "role": "query", "status": "ok" }
 ```
 
-What a health endpoint should expose, and to whom, is undecided:
+What a health endpoint should expose, and to whom, is open:
 [`OD-0005`](../decisions/open.md).
 
-## Not yet available
+## Specified, not built
 
-The read operations (`search`, `read`, `list`) and the admin panel are
-specified in [`FR-0027`–`FR-0029`](../requirements/functional.md#read-operations)
-and [`FR-0040`](../requirements/functional.md#panel-and-verification), and are
-not built yet.
+| Operations | Role | Requirement |
+| --- | --- | --- |
+| `search`, `read`, `list` | `query` | [`FR-0027`–`FR-0029`](../requirements/functional.md#read-operations) |
+| Read-only admin panel | `admin` | [`FR-0040`](../requirements/functional.md#panel-and-verification) |
